@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.navigation import NAV_PAGES
 
 client = TestClient(app)
 
@@ -8,25 +9,28 @@ client = TestClient(app)
 def test_home_page():
     response = client.get("/")
     assert response.status_code == 200
-    assert "Jacob Inwald" in response.text
-    assert "Software Engineer" in response.text
+    assert 'aria-label="Jacob"' in response.text
+    for page in NAV_PAGES:
+        assert f'href="{page.path}" class="row-link"' in response.text
+
+
+def test_overview_page():
+    response = client.get("/overview")
+    assert response.status_code == 200
+    assert "University of Edinburgh" in response.text
 
 
 def test_projects_page():
     response = client.get("/projects")
     assert response.status_code == 200
-    assert "Projects Showcase" in response.text or "projects.json" in response.text
+    assert "CRATE" in response.text
 
 
 def test_blog_page():
     response = client.get("/blog")
     assert response.status_code == 200
-    assert (
-        "Articles &amp; Writing" in response.text
-        or "Articles & Writing" in response.text
-        or "blog.md" in response.text
-    )
-    assert "Web Garden" in response.text or "Hardcover" in response.text
+    assert "Web Garden" in response.text
+    assert "Hardcover Reading Tracker" in response.text
 
 
 def test_post_detail_page():
@@ -42,17 +46,14 @@ def test_post_detail_page():
 def test_experience_page():
     response = client.get("/experience")
     assert response.status_code == 200
-    assert (
-        "Experience &amp; Skills" in response.text
-        or "Experience & Skills" in response.text
-        or "Career & Academic Timeline" in response.text
-    )
+    assert "PostgreSQL" in response.text
+    assert "Darktrace" in response.text
 
 
 def test_contact_page():
     response = client.get("/contact")
     assert response.status_code == 200
-    assert "Get in Touch" in response.text or "contact" in response.text
+    assert 'id="contact-form"' in response.text
 
 
 def test_api_health():

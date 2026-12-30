@@ -1,42 +1,47 @@
 {% extends "base.html" %}
+{% from "_ui.html" import social_rows %}
 
 {% block content %}
-<div style="max-width: 850px; margin: 0 auto;">
-  <h1 style="font-size: 2rem; color: var(--gruv-yellow); margin: 0.5rem 0 1.5rem;">
-    Get in Touch
-  </h1>
-  <p style="color: var(--fg-muted); margin-bottom: 1.5rem;">
-    Feel free to reach out for engineering opportunities, security research collaborations, or general inquiries.
-  </p>
+<h1 class="page-title">Contact</h1>
 
-  <div class="content-card">
+<div class="entry">
+  <h2 class="entry-title">Message</h2>
+  <div class="entry-body">
+    <p>Feel free to reach out for engineering opportunities, security research collaborations, or general inquiries.</p>
     <form id="contact-form">
-      <div style="margin-bottom: 1.25rem;">
-        <label for="name" style="display: block; font-weight: bold; color: var(--fg-bright); margin-bottom: 0.35rem;">Name</label>
-        <input type="text" id="name" style="width: 100%; padding: 0.65rem 0.85rem; background: var(--bg-hard); border: 1px solid var(--border-color); color: var(--fg-bright); font-family: var(--font-mono); font-size: 0.95rem; border-radius: 6px;" placeholder="Your Name" required>
+      <div class="form-field">
+        <label for="name">Name</label>
+        <input type="text" id="name" class="text-input" placeholder="Your Name" required>
       </div>
-
-      <div style="margin-bottom: 1.25rem;">
-        <label for="email" style="display: block; font-weight: bold; color: var(--fg-bright); margin-bottom: 0.35rem;">Email Address</label>
-        <input type="email" id="email" style="width: 100%; padding: 0.65rem 0.85rem; background: var(--bg-hard); border: 1px solid var(--border-color); color: var(--fg-bright); font-family: var(--font-mono); font-size: 0.95rem; border-radius: 6px;" placeholder="you@example.com" required>
+    
+      <div class="form-field">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" class="text-input" placeholder="you@example.com" required>
       </div>
-
-      <div style="margin-bottom: 1.25rem;">
-        <label for="subject" style="display: block; font-weight: bold; color: var(--fg-bright); margin-bottom: 0.35rem;">Subject</label>
-        <input type="text" id="subject" style="width: 100%; padding: 0.65rem 0.85rem; background: var(--bg-hard); border: 1px solid var(--border-color); color: var(--fg-bright); font-family: var(--font-mono); font-size: 0.95rem; border-radius: 6px;" placeholder="Inquiry / Hello" required>
+    
+      <div class="form-field">
+        <label for="subject">Subject</label>
+        <input type="text" id="subject" class="text-input" placeholder="Inquiry / Hello" required>
       </div>
-
-      <div style="margin-bottom: 1.25rem;">
-        <label for="message" style="display: block; font-weight: bold; color: var(--fg-bright); margin-bottom: 0.35rem;">Message</label>
-        <textarea id="message" rows="5" style="width: 100%; padding: 0.65rem 0.85rem; background: var(--bg-hard); border: 1px solid var(--border-color); color: var(--fg-bright); font-family: var(--font-mono); font-size: 0.95rem; border-radius: 6px;" placeholder="Write your message here..." required></textarea>
+    
+      <div class="form-field">
+        <label for="message">Message</label>
+        <textarea id="message" rows="5" class="text-input" placeholder="Write your message here..." required></textarea>
       </div>
-
-      <div id="form-feedback" style="display: none; margin-bottom: 1rem; color: var(--gruv-green);"></div>
-
-      <button type="submit" class="action-btn" style="width: 100%; justify-content: center;">
-        Send Message &rarr;
+    
+      <div id="form-feedback" hidden></div>
+    
+      <button type="submit" class="action-btn">
+        Send message
       </button>
     </form>
+  </div>
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Elsewhere</h2>
+  <div class="link-list">
+    {{ social_rows(profile.social) }}
   </div>
 </div>
 {% endblock %}

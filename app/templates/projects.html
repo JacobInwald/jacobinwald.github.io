@@ -1,47 +1,18 @@
 {% extends "base.html" %}
+{% from "_ui.html" import site_row %}
 
 {% block content %}
-<div style="margin-bottom: 2rem;">
-  <h1 style="font-size: 2rem; color: var(--gruv-yellow); margin: 0.5rem 0 1rem;">
-    Projects Showcase
-  </h1>
-
-  <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.5rem;">
-    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-      <button class="action-btn filter-btn active" data-filter="all">All</button>
-      {% for cat in categories %}
-      <button class="action-btn filter-btn" data-filter="{{ cat }}">{{ cat }}</button>
-      {% endfor %}
-    </div>
-
-    <div style="max-width: 300px; width: 100%;">
-      <input type="text" id="project-search" style="width: 100%; padding: 0.5rem 0.85rem; background: var(--bg-hard); border: 1px solid var(--border-color); color: var(--fg-bright); font-family: var(--font-mono); font-size: 0.95rem; border-radius: 6px;" placeholder="Search projects...">
-    </div>
-  </div>
-</div>
+<h1 class="page-title">Projects</h1>
 
 {% for project in projects %}
-<div class="content-card project-card" data-category="{{ project.category }}">
-  <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem;">
-    <h2 style="font-size: 1.35rem; color: var(--fg-bright); margin: 0;">{{ project.title }}</h2>
-    <span class="text-purple" style="font-size: 0.85rem;">[{{ project.category }}]</span>
-  </div>
-  <p style="color: var(--fg-normal); margin-bottom: 1rem;">{{ project.description }}</p>
-
-  <div>
-    {% for tag in project.tags %}
-    <span class="badge-tag">{{ tag }}</span>
+<article class="entry">
+  <h2 class="entry-title">{{ project.title }}</h2>
+  <div class="entry-body">
+    <p class="prose">{{ project.description }}</p>
+    {% for url in [project.github_url, project.demo_url] if url %}
+    {{ site_row(url) }}
     {% endfor %}
   </div>
-
-  <div style="display: flex; gap: 1.5rem; margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
-    {% if project.github_url %}
-    <a href="{{ project.github_url }}" target="_blank" rel="noopener" class="text-yellow">[GitHub Repository]</a>
-    {% endif %}
-    {% if project.demo_url %}
-    <a href="{{ project.demo_url }}" target="_blank" rel="noopener" class="text-green">[Live Demo &rarr;]</a>
-    {% endif %}
-  </div>
-</div>
+</article>
 {% endfor %}
 {% endblock %}

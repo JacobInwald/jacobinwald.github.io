@@ -19,13 +19,12 @@ A modern, high-performance **Python Web Application** powering [jacobinwald.gith
 - 🔄 **Dual Deployment Architecture**:
   - **Dynamic Web Server**: Run as a containerized Python web application (`python run.py`).
   - **Static Site Generator (SSG)**: Render routes to static HTML/CSS/JS artifacts (`python build.py`) for hosting on GitHub Pages.
-- 🎨 **Bespoke Design System**: Sleek glassmorphism UI, custom dark/light theme switcher, responsive layouts, and Google Fonts (Inter & Fira Code).
-- 🏷️ **Dynamic Project Showcase**: Interactive filtering by tech category and live client-side search.
-- 📝 **Markdown Blog Engine**: Render Markdown posts with frontmatter metadata, syntax styling, and tag filtering.
+- 🎨 **Bespoke Design System**: Neovim/LazyVim-style interface with buffer tabs, a file explorer, and Vim keybindings (press `?` for the list). Colours are [Flexoki](https://stephango.com/flexoki), light or dark to match the system.
+- 📝 **Markdown Blog Engine**: Render Markdown posts with frontmatter metadata, and code blocks.
 - ⏳ **Interactive Career Timeline**: Visual work experience & technical skills matrix.
 - 📬 **Contact API Endpoint**: Async contact form handler with client validation.
 - 📡 **Automated SEO & RSS**: Built-in dynamic generators for `sitemap.xml` and `rss.xml`.
-- 🤖 **Multi-Stage CI & Manual Pipelines**: Staged GitHub Actions workflows for Ruff linting, MyPy type checking (allow failure), Pytest, static builds, and manual deployment.
+- 🤖 **Multi-Stage CI & Manual Pipelines**: Staged GitHub Actions workflows for Ruff linting, MyPy type checking, Pytest, static builds, and manual deployment.
 
 ---
 
@@ -36,6 +35,8 @@ jacobinwald.github.io/
 ├── app/
 │   ├── config.py           # Paths, site metadata, environment variables
 │   ├── main.py             # FastAPI app, API routes, template rendering
+│   ├── navigation.py       # Top-level pages shown in the tabs, explorer & dashboard
+│   ├── hardcover.py        # Hardcover reading stats client, cache & offline snapshot
 │   ├── utils.py            # JSON data loaders, Markdown parser, RSS & Sitemap
 │   ├── data/
 │   │   ├── profile.json    # Personal bio, skills matrix, social links, stats
@@ -44,6 +45,7 @@ jacobinwald.github.io/
 │   │   └── posts/          # Markdown blog posts with YAML frontmatter
 │   ├── static/             # Vanilla CSS, JS scripts, images
 │   └── templates/          # Jinja2 HTML layout templates (base, index, etc.)
+├── editor/                 # Local-only content editor (`make edit`); never published
 ├── tests/                  # Pytest test suite (route tests & SSG build verification)
 ├── .github/
 │   └── workflows/
@@ -67,11 +69,12 @@ jacobinwald.github.io/
 | :--- | :--- |
 | `make install` | Sync virtual environment dependencies via `uv` |
 | `make dev` | Start live development server (`http://127.0.0.1:8000`) |
+| `make edit` | Edit articles, projects, experience and profile in the browser, with a live preview |
 | `make build` | Run static site generator script (`build.py`) |
 | `make test` | Run test suite with pytest and code coverage |
 | `make lint` | Check formatting and lint rules with Ruff |
 | `make format` | Automatically fix and format code with Ruff |
-| `make mypy` | Run static type checking with MyPy (allows non-zero exit) |
+| `make mypy` | Run static type checking with MyPy |
 | `make verify` | Run full local verification pipeline (lint, mypy, test, build) |
 | `make clean` | Clean up build artifacts and temporary files |
 | `make docker-build` | Build Docker container image |
@@ -84,7 +87,7 @@ The repository includes four distinct GitHub Actions workflows:
 
 1. **Multi-Stage Verification Pipeline (`verification.yml`)**:
    - **Stage 1**: Linting & Formatting Check with Ruff (`ruff check .` & `ruff format --check .`).
-   - **Stage 2**: Static Type Checking with MyPy (`continue-on-error: true` - failure allowed).
+   - **Stage 2**: Static Type Checking with MyPy.
    - **Stage 3**: Automated Unit Testing with Pytest and coverage.
    - **Stage 4**: Build Verification (`python build.py`).
 2. **Build Pipeline (`build.yml`)**: Dedicated workflow to compile static site output and upload the `dist/` artifact.

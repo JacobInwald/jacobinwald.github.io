@@ -1,17 +1,16 @@
-from app.config import DIST_DIR
 from build import build_site
 
 
 def test_build_script(tmp_path):
-    build_site()
-    assert DIST_DIR.exists()
-    assert (DIST_DIR / "index.html").exists()
-    assert (DIST_DIR / "projects" / "index.html").exists()
-    assert (DIST_DIR / "blog" / "index.html").exists()
-    assert (DIST_DIR / "experience" / "index.html").exists()
-    assert (DIST_DIR / "contact" / "index.html").exists()
-    assert (DIST_DIR / "404.html").exists()
-    assert (DIST_DIR / "sitemap.xml").exists()
-    assert (DIST_DIR / "rss.xml").exists()
-    assert (DIST_DIR / ".nojekyll").exists()
-    assert (DIST_DIR / "static" / "css" / "main.css").exists()
+    dist_dir = tmp_path / "dist"
+    build_site(dist_dir)
+    assert (dist_dir / "index.html").exists()
+    assert (dist_dir / "projects" / "index.html").exists()
+    assert (dist_dir / "blog" / "index.html").exists()
+    assert (dist_dir / "experience" / "index.html").exists()
+    assert (dist_dir / "contact" / "index.html").exists()
+    assert (dist_dir / "404.html").exists()
+    assert (dist_dir / "sitemap.xml").exists()
+    assert (dist_dir / "rss.xml").exists()
+    assert (dist_dir / ".nojekyll").exists()
+    assert (dist_dir / "static" / "css" / "main.css").exists()

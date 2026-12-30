@@ -7,20 +7,17 @@
   <meta name="description" content="{{ description }}">
   <meta name="author" content="{{ profile.name }}">
 
-  <!-- Fonts: Droid Sans Mono & Fira Code -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Droid+Sans+Mono&family=Fira+Code:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
+  <link rel="preload" href="/static/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+
   <!-- Font Awesome 6 Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
 
-  <link rel="stylesheet" href="/static/css/main.css?v=39">
+  <link rel="stylesheet" href="/static/css/main.css?v=49">
 
   <!-- Prevent Explorer Flicker on Page Navigation -->
   <script>
     (function() {
-      if (localStorage.getItem('explorer-collapsed') === 'true') {
+      if (localStorage.getItem('explorer-collapsed') === 'true' || matchMedia('(max-width: 850px)').matches) {
         document.documentElement.classList.add('explorer-is-collapsed');
       }
     })();
@@ -30,51 +27,21 @@
   <div class="nvim-workspace">
     <!-- Top Tabline -->
     <div class="nvim-tabline">
-      <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" title="Toggle Explorer (<Space> e)">
-        <i class="fa-solid fa-bars"></i> <span style="font-size: 0.85rem;">Explorer</span>
+      <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" title="Toggle Explorer (<Space> e)" aria-label="Toggle Explorer">
+        <i class="fa-solid fa-bars"></i> <span class="toggle-label">Explorer</span>
       </button>
 
       <div class="tab-list-wrapper" id="tab-list-wrapper">
-        <a href="/" class="tab-item {% if active_page == 'home' %}active{% endif %}" id="tab-1" data-path="/">
-          <span class="tab-num">1</span>
+        {% for page in nav_pages %}
+        <a href="{{ page.path }}" class="tab-item {% if active_page == page.name %}active{% endif %}" data-path="{{ page.path }}" {% if active_page != page.name %}style="display: none;"{% endif %}>
+          <span class="tab-num">{{ loop.index }}</span>
           <div class="tab-label-group">
-            <i class="fa-brands fa-python tab-icon text-yellow"></i>
-            <span class="tab-text">overview.py</span>
-            <i class="fa-solid fa-xmark tab-close" data-path="/"></i>
+            <i class="{{ page.icon }} {{ page.color }}"></i>
+            <span>{{ page.filename }}</span>
+            <i class="fa-solid fa-xmark tab-close" data-path="{{ page.path }}"></i>
           </div>
         </a>
-        <a href="/projects/" class="tab-item {% if active_page == 'projects' %}active{% endif %}" id="tab-2" data-path="/projects/">
-          <span class="tab-num">2</span>
-          <div class="tab-label-group">
-            <i class="fa-solid fa-file-code tab-icon text-orange"></i>
-            <span class="tab-text">projects.json</span>
-            <i class="fa-solid fa-xmark tab-close" data-path="/projects/"></i>
-          </div>
-        </a>
-        <a href="/blog/" class="tab-item {% if active_page == 'blog' %}active{% endif %}" id="tab-3" data-path="/blog/">
-          <span class="tab-num">3</span>
-          <div class="tab-label-group">
-            <i class="fa-brands fa-markdown tab-icon text-purple"></i>
-            <span class="tab-text">blog.md</span>
-            <i class="fa-solid fa-xmark tab-close" data-path="/blog/"></i>
-          </div>
-        </a>
-        <a href="/experience/" class="tab-item {% if active_page == 'experience' %}active{% endif %}" id="tab-4" data-path="/experience/">
-          <span class="tab-num">4</span>
-          <div class="tab-label-group">
-            <i class="fa-solid fa-briefcase tab-icon text-blue"></i>
-            <span class="tab-text">experience.json</span>
-            <i class="fa-solid fa-xmark tab-close" data-path="/experience/"></i>
-          </div>
-        </a>
-        <a href="/contact/" class="tab-item {% if active_page == 'contact' %}active{% endif %}" id="tab-5" data-path="/contact/">
-          <span class="tab-num">5</span>
-          <div class="tab-label-group">
-            <i class="fa-solid fa-terminal tab-icon text-green"></i>
-            <span class="tab-text">contact.sh</span>
-            <i class="fa-solid fa-xmark tab-close" data-path="/contact/"></i>
-          </div>
-        </a>
+        {% endfor %}
       </div>
     </div>
 
@@ -84,39 +51,28 @@
       <aside class="nvim-explorer" id="nvim-explorer">
         <div class="explorer-header">
           <div class="explorer-title">
-            <span><strong class="text-yellow"><i class="fa-solid fa-chevron-right"></i> Explorer</strong></span>
-            <button id="help-toggle" style="background: transparent; border: none; color: var(--gruv-yellow); font-family: var(--font-mono); font-weight: bold; cursor: pointer;">
-              <i class="fa-solid fa-keyboard"></i> [? Keys]
+            <a href="/">~/jacobinwald</a>
+            <button id="help-toggle" class="help-toggle">
+              [?] keys
             </button>
           </div>
-          <input type="text" id="explorer-search" class="explorer-search-input" placeholder="/ filter pages or content..." autocomplete="off">
+          <input type="text" id="explorer-search" class="explorer-search-input" placeholder="/ find a page" autocomplete="off">
         </div>
 
         <div class="tree-list" id="explorer-tree">
-          <div class="tree-section-header"><i class="fa-solid fa-folder-open"></i> PAGES</div>
-          <a href="/" class="tree-item {% if active_page == 'home' %}selected{% endif %}" data-name="overview.py overview home index" data-path="/">
-            <i class="fa-brands fa-python text-yellow"></i> overview.py
+          <div class="tree-section-header">Pages</div>
+          {% for page in nav_pages %}
+          <a href="{{ page.path }}" class="tree-item {% if active_page == page.name and not post %}selected{% endif %}" data-name="{{ page.search_terms }}" data-path="{{ page.path }}">
+            <i class="{{ page.icon }} {{ page.color }}"></i> {{ page.filename }}
           </a>
-          <a href="/projects/" class="tree-item {% if active_page == 'projects' %}selected{% endif %}" data-name="projects.json projects" data-path="/projects/">
-            <i class="fa-solid fa-file-code text-orange"></i> projects.json
-          </a>
-          <a href="/blog/" class="tree-item {% if active_page == 'blog' %}selected{% endif %}" data-name="blog.md blog posts articles" data-path="/blog/">
-            <i class="fa-brands fa-markdown text-purple"></i> blog.md
-          </a>
-          <a href="/experience/" class="tree-item {% if active_page == 'experience' %}selected{% endif %}" data-name="experience.json timeline career skills" data-path="/experience/">
-            <i class="fa-solid fa-briefcase text-blue"></i> experience.json
-          </a>
-          <a href="/contact/" class="tree-item {% if active_page == 'contact' %}selected{% endif %}" data-name="contact.sh contact email form" data-path="/contact/">
-            <i class="fa-solid fa-terminal text-green"></i> contact.sh
-          </a>
+          {% endfor %}
 
-          <div class="tree-section-header" style="margin-top: 0.75rem;"><i class="fa-solid fa-folder-open"></i> ARTICLES</div>
-          <a href="/blog/website-garden/" class="tree-item" data-name="website garden curated websites jew or not jew marginalia">
-            <i class="fa-brands fa-markdown text-purple"></i> website-garden.md
+          <div class="tree-section-header">Articles</div>
+          {% for article in articles %}
+          <a href="/blog/{{ article.slug }}/" class="tree-item {% if post and post.slug == article.slug %}selected{% endif %}" data-name="{{ (article.slug ~ ' ' ~ article.title ~ ' ' ~ article.summary) | lower }}">
+            <i class="fa-brands fa-markdown text-purple"></i> {{ article.slug }}.md
           </a>
-          <a href="/blog/hardcover-reading-stats/" class="tree-item" data-name="hardcover reading stats bookshelf books graphql plugin">
-            <i class="fa-brands fa-markdown text-purple"></i> hardcover-reading-stats.md
-          </a>
+          {% endfor %}
         </div>
       </aside>
 
@@ -126,26 +82,6 @@
           <!-- Dynamically generated all the way down by JS -->
         </div>
         <div class="editor-body">
-          <!-- LazyVim Welcome Screen Dashboard (Shown when ALL tabs are closed) -->
-          <div class="lazyvim-dashboard" id="lazyvim-dashboard" style="display: none;">
-            <div class="lazyvim-header-wrap">
-              <img src="/static/images/jacob_header.svg?v=1" class="lazyvim-header-img" alt="JACOB">
-            </div>
-            <div class="lazyvim-subhead">
-              <strong>Jacob Inwald</strong> — Software Engineer @ Darktrace<br>
-              <span style="color: var(--fg-muted);">Cambridge, UK • First-Class BSc (Hons) Edinburgh</span>
-            </div>
-
-            <div class="lazyvim-buttons">
-              <a href="/" class="lazyvim-btn" data-path="/"><span class="key-hint">[o]</span> <i class="fa-brands fa-python text-yellow"></i> Open Overview <span class="path-hint">overview.py</span></a>
-              <a href="/projects/" class="lazyvim-btn" data-path="/projects/"><span class="key-hint">[p]</span> <i class="fa-solid fa-file-code text-orange"></i> View Projects <span class="path-hint">projects.json</span></a>
-              <a href="/blog/" class="lazyvim-btn" data-path="/blog/"><span class="key-hint">[b]</span> <i class="fa-brands fa-markdown text-purple"></i> Read Articles <span class="path-hint">blog.md</span></a>
-              <a href="/experience/" class="lazyvim-btn" data-path="/experience/"><span class="key-hint">[e]</span> <i class="fa-solid fa-briefcase text-blue"></i> Experience & Skills <span class="path-hint">experience.json</span></a>
-              <a href="/contact/" class="lazyvim-btn" data-path="/contact/"><span class="key-hint">[c]</span> <i class="fa-solid fa-terminal text-green"></i> Contact Me <span class="path-hint">contact.sh</span></a>
-              <button class="lazyvim-btn" id="lazyvim-help-btn"><span class="key-hint">[?]</span> <i class="fa-solid fa-keyboard text-yellow"></i> Vim Keybindings <span class="path-hint">Shift+?</span></button>
-            </div>
-          </div>
-
           <div class="editor-content-wrapper" id="editor-content-wrapper">
             {% block content %}{% endblock %}
           </div>
@@ -161,19 +97,15 @@
           <i class="fa-solid fa-code-branch"></i> jacob/main/nvim
         </div>
         <div class="lualine-file-block" id="lualine-buffer-info">
-          <i class="fa-solid fa-bars-staggered"></i> {{ active_page }}.buffer
+          <i class="fa-solid fa-bars-staggered"></i> {% if active_page == "dashboard" %}[dashboard]{% elif post %}{{ post.slug }}.md{% else %}{% for page in nav_pages if page.name == active_page %}{{ page.filename }}{% endfor %}{% endif %}
         </div>
       </div>
 
       <div class="lualine-section-right">
-        <div class="lualine-stat-block">
-          <span style="color: var(--gruv-red); font-weight: bold;">a</span>
-          <span style="color: var(--fg-muted);">&lt;</span>
-          <span style="color: var(--gruv-orange);"><i class="fa-solid fa-box"></i> 31</span>
-        </div>
+        <div class="lualine-stat-block"><i class="fa-solid fa-box"></i> 31</div>
         <div class="lualine-pos-block" id="lualine-pos">Top 1:1</div>
         <div class="lualine-time-block" id="lualine-time">
-          <i class="fa-regular fa-clock"></i> 19:26
+          <i class="fa-regular fa-clock"></i> --:--
         </div>
       </div>
     </footer>
@@ -183,7 +115,7 @@
   <div class="modal-overlay" id="vim-help-modal">
     <div class="vim-modal-box">
       <div class="modal-header">
-        <h2 style="margin: 0; color: var(--gruv-yellow); font-family: var(--font-mono);"><i class="fa-solid fa-keyboard"></i> Vim Keybindings</h2>
+        <h2 class="page-title">Keybindings</h2>
         <button class="action-btn" id="close-help-btn">Esc</button>
       </div>
 
@@ -223,13 +155,9 @@
         <span>Close Modal / Exit Search</span>
         <div><span class="key-cap">Esc</span></div>
       </div>
-      
-      <div style="margin-top: 1.5rem; color: var(--fg-muted); font-size: 0.9rem; text-align: center;">
-        Full Neovim Window Split & Tab Control Active!
-      </div>
     </div>
   </div>
 
-  <script src="/static/js/app.js?v=39"></script>
+  <script src="/static/js/app.js?v=45"></script>
 </body>
 </html>

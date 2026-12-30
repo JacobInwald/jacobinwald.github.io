@@ -1,10 +1,16 @@
 [
   {
     "id": "crate",
-    "title": "CRATE — Containerizing Exploits (Honours Project)",
-    "description": "Containerized 8 CVE exploit/code pairs to analyze compiler security hardening in GCC. Built a reproducible framework using Docker to automate vulnerable builds from source for exploit testing. Awarded a First-Class grade.",
+    "title": "CRATE — Containerising Exploits",
+    "description": "This was my honours project at university. I containerised 8 CVE exploit/code pairs to analyze compiler security hardening in GCC. This was quite tricky, sometimes requiring me to rewrite the PoC for the Docker container. I ended up building a framework using Docker to automate vulnerable builds from source for exploit testing. This got me awarded a first for the project.",
     "category": "Security Research",
-    "tags": ["C", "Docker", "Makefile", "GCC", "Exploit Analysis"],
+    "tags": [
+      "C",
+      "Docker",
+      "Makefile",
+      "GCC",
+      "Exploit Analysis"
+    ],
     "github_url": "https://github.com/JacobInwald/CRATE",
     "demo_url": null,
     "featured": true,
@@ -12,11 +18,24 @@
     "stars": 1
   },
   {
+    "title": "ChipsAhoy",
+    "description": "Recently (as of 2026) I was playing cards with some friends, and we wanted to play some poker. Unfortunately none of us had any chips to actually play with. Feeling inspired, I had a chat with my friend who plays a lot of online poker and made a website for this exact situation. It follows the Kahoot design idea of having a host create a room and people join, and includes a fair bit of nice (in my opinion) game features.",
+    "github_url": null,
+    "demo_url": "https://chips-ahoy.bid",
+    "featured": true
+  },
+  {
     "id": "melanoma-classification",
     "title": "Melanoma Classification (Multi-GPU Deep Learning)",
-    "description": "Trained and evaluated vision transformer models (ViT-L, Swin-B) and EfficientNet variants. Developed a distributed training framework for multi-GPU workloads on Slurm clusters, improving training efficiency by ~40%.",
+    "description": "This was another coursework in which some friends and I trained and evaluated vision transformer models (ViT-L, Swin-B) and EfficientNet variants. I developed a distributed training framework for multi-GPU workloads on Slurm clusters, improving training efficiency by ~40%.",
     "category": "Machine Learning",
-    "tags": ["Python", "Slurm", "Deep Learning", "Vision Transformers", "Multi-GPU"],
+    "tags": [
+      "Python",
+      "Slurm",
+      "Deep Learning",
+      "Vision Transformers",
+      "Multi-GPU"
+    ],
     "github_url": "https://github.com/JacobInwald",
     "demo_url": null,
     "featured": true,
@@ -25,10 +44,16 @@
   },
   {
     "id": "pwdtools",
-    "title": "pwdtools — GPU Security & Cryptography Toolkit",
-    "description": "Built a password security analysis and hash verification suite utilizing Apple's Metal framework for GPU acceleration and high-throughput cryptographic operations.",
+    "title": "pwdtools — Hash Cracker Toolkit",
+    "description": "When I got a M2 Macbook, I was curious about have much faster and capable the new chipset actually was. To this end, I built a hash cracking program, using Apple's Metal framework for  the GPU acceleration. I ended up getting competitive numbers to hashcat, albeit only on MD5. I also ended up doing some rare assembly programming in a bid to make my MD5 hashing algorithm faster. ",
     "category": "High Performance / Security",
-    "tags": ["Python", "Metal Framework", "Objective-C", "Cryptography", "GPU"],
+    "tags": [
+      "Python",
+      "Metal Framework",
+      "Objective-C",
+      "Cryptography",
+      "GPU"
+    ],
     "github_url": "https://github.com/JacobInwald/pwdtools",
     "demo_url": null,
     "featured": true,

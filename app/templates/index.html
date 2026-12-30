@@ -1,80 +1,13 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="content-card">
-  <h1 style="font-size: 2.2rem; color: var(--fg-bright); margin-bottom: 0.5rem;">
-    {{ profile.name }}
-  </h1>
-  <p style="font-size: 1.15rem; color: var(--fg-normal); margin-bottom: 1.5rem;">
-    {{ profile.bio }}
-  </p>
-</div>
-
-<!-- Overview Metrics Box -->
-<div style="margin-bottom: 2.5rem;">
-  <h2 style="font-size: 1.4rem; color: var(--gruv-yellow); margin-bottom: 1rem;">
-    Key Overview
-  </h2>
-
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
-    {% for stat in profile.stats %}
-    <div style="background: var(--bg-hard); border: 1px solid var(--border-color); padding: 1.25rem; border-radius: 6px; text-align: center;">
-      <div style="font-size: 1.8rem; font-weight: 800; color: var(--gruv-yellow);">{{ stat.value }}</div>
-      <div style="font-size: 0.9rem; color: var(--fg-muted);">{{ stat.label }}</div>
-    </div>
+<div class="dashboard">
+  <h1 class="dashboard-logo" role="img" aria-label="Jacob"></h1>
+  <nav>
+    {% for page in nav_pages %}
+    <a href="{{ page.path }}" class="row-link" data-key="{{ page.shortcut }}"><i class="{{ page.icon }} {{ page.color }}"></i> <span>{{ page.label }}</span> <span class="trailing">{{ page.shortcut }}</span></a>
     {% endfor %}
-  </div>
-</div>
-
-<!-- Featured Projects -->
-<div style="margin-bottom: 2.5rem;">
-  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-    <h2 style="font-size: 1.4rem; color: var(--gruv-yellow); margin: 0;">Featured Projects</h2>
-    <a href="/projects/" class="text-blue">View All Projects &rarr;</a>
-  </div>
-
-  {% for project in projects %}
-  <div class="content-card">
-    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem;">
-      <h3 style="font-size: 1.3rem; color: var(--fg-bright); margin: 0;">{{ project.title }}</h3>
-      <span class="text-purple" style="font-size: 0.85rem;">[{{ project.category }}]</span>
-    </div>
-    <p style="color: var(--fg-normal); margin-bottom: 1rem;">{{ project.description }}</p>
-
-    <div>
-      {% for tag in project.tags %}
-      <span class="badge-tag">{{ tag }}</span>
-      {% endfor %}
-    </div>
-
-    <div style="display: flex; gap: 1.5rem; margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem;">
-      {% if project.github_url %}
-      <a href="{{ project.github_url }}" target="_blank" rel="noopener" class="text-yellow">[GitHub]</a>
-      {% endif %}
-      {% if project.demo_url %}
-      <a href="{{ project.demo_url }}" target="_blank" rel="noopener" class="text-green">[Live Demo &rarr;]</a>
-      {% endif %}
-    </div>
-  </div>
-  {% endfor %}
-</div>
-
-<!-- Recent Posts -->
-<div>
-  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-    <h2 style="font-size: 1.4rem; color: var(--gruv-yellow); margin: 0;">Recent Articles</h2>
-    <a href="/blog/" class="text-blue">View All Articles &rarr;</a>
-  </div>
-
-  {% for post in posts %}
-  <div class="content-card">
-    <div style="font-size: 0.85rem; color: var(--fg-muted); margin-bottom: 0.35rem;">
-      Published {{ post.date }} &bull; {{ post.read_time }}
-    </div>
-    <h3 style="font-size: 1.25rem; margin: 0 0 0.5rem;"><a href="/blog/{{ post.slug }}/" class="text-bright">{{ post.title }}</a></h3>
-    <p style="color: var(--fg-muted); margin-bottom: 0.75rem;">{{ post.summary }}</p>
-    <a href="/blog/{{ post.slug }}/" class="text-yellow">Read Article &rarr;</a>
-  </div>
-  {% endfor %}
+    <button class="row-link" id="dashboard-help-btn"><i class="fa-solid fa-keyboard"></i> <span>Keybindings</span> <span class="trailing">?</span></button>
+  </nav>
 </div>
 {% endblock %}

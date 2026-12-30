@@ -1,0 +1,19 @@
+{# The site's building blocks. Pages are a .page-title followed by .entry rows
+   (name on the left, content on the right), and every link is a link_row. #}
+
+{% macro link_row(url, label, icon, attrs="") %}
+<a href="{{ url }}" class="row-link" {% if url.startswith("http") %}target="_blank" rel="noopener"{% endif %} {{ attrs }}><i class="{{ icon }}"></i> <span>{{ label }}</span></a>
+{% endmacro %}
+
+{% macro site_row(url, attrs="") %}
+{{ link_row(url, url | replace("https://", "") | replace("www.", "") | trim("/"), "fa-brands fa-github" if "//github.com/" in url else "fa-solid fa-globe", attrs) }}
+{% endmacro %}
+
+{% macro article_row(post, label=none) %}
+{{ link_row("/blog/" ~ post.slug ~ "/", label or post.slug ~ ".md", "fa-brands fa-markdown") }}
+{% endmacro %}
+
+{% macro social_rows(social) %}
+{{ link_row(social.github, "GitHub", "fa-brands fa-github") }}
+{{ link_row(social.linkedin, "LinkedIn", "fa-brands fa-linkedin") }}
+{% endmacro %}

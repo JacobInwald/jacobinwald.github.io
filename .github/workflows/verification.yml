@@ -35,12 +35,11 @@ jobs:
       - name: Run Ruff Format Check
         run: uv run ruff format --check .
 
-  # Stage 2: Type Checking (MyPy - Allowed to fail)
+  # Stage 2: Type Checking (MyPy)
   stage-2-type-check:
     name: "Stage 2: Type Checking (MyPy)"
     needs: stage-1-lint-and-format
     runs-on: ubuntu-latest
-    continue-on-error: true # Allow failure as explicitly requested
 
     steps:
       - name: Checkout Code
@@ -60,7 +59,7 @@ jobs:
         run: uv sync
 
       - name: Run MyPy Type Check
-        run: uv run mypy app build.py run.py
+        run: uv run mypy app editor build.py run.py
 
   # Stage 3: Automated Testing
   stage-3-testing:

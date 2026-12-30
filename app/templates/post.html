@@ -1,91 +1,63 @@
 {% extends "base.html" %}
+{% from "_ui.html" import site_row %}
 
 {% block content %}
-<div style="margin-bottom: 1.5rem;">
-  <a href="/blog/" class="text-blue">&larr; Back to All Articles</a>
-</div>
+<h1 class="page-title">{{ post.title }}</h1>
 
-<div class="content-card" style="padding: 2.25rem;">
-  <div style="font-size: 0.85rem; color: var(--fg-muted); margin-bottom: 0.5rem;">
-    Published {{ post.date }} &bull; {{ post.read_time }}
-  </div>
-  <h1 style="font-size: 2.2rem; color: var(--fg-bright); margin-bottom: 1rem;">{{ post.title }}</h1>
-
-  <div style="margin-bottom: 1.5rem;">
-    {% for tag in post.tags %}
-    <span class="badge-tag">{{ tag }}</span>
-    {% endfor %}
-  </div>
-
-  {% if hardcover_stats %}
-  <!-- Live Hardcover GraphQL Reading Stats Dashboard -->
-  <div style="background: var(--bg-soft); border: 2px solid var(--gruv-yellow); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem;">
-    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
-      <h3 style="margin: 0; color: var(--gruv-yellow); font-size: 1.2rem;">
-        <i class="fa-solid fa-book-open"></i> Hardcover Stats (@{{ hardcover_stats.username }})
-      </h3>
-      {% if hardcover_stats.api_configured %}
-      <span class="badge-tag" style="margin: 0; color: var(--gruv-green);"><i class="fa-solid fa-sync"></i> API Synced</span>
-      {% else %}
-      <span class="badge-tag" style="margin: 0; color: var(--gruv-orange);">Offline / Default</span>
-      {% endif %}
-    </div>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; text-align: center; margin-bottom: 1.5rem;">
-      <div style="background: var(--bg-hard); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color);">
-        <div style="font-size: 1.8rem; font-weight: 800; color: var(--gruv-yellow);">{{ hardcover_stats.books_read_count }}</div>
-        <div style="font-size: 0.8rem; color: var(--fg-muted);">Books Read</div>
-      </div>
-      <div style="background: var(--bg-hard); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color);">
-        <div style="font-size: 1.8rem; font-weight: 800; color: var(--gruv-orange);">{{ "{:,}".format(hardcover_stats.pages_read_count) }}</div>
-        <div style="font-size: 0.8rem; color: var(--fg-muted);">Pages Read</div>
-      </div>
-      <div style="background: var(--bg-hard); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color);">
-        <div style="font-size: 1.8rem; font-weight: 800; color: var(--gruv-blue);">{{ hardcover_stats.avg_rating }} / 5</div>
-        <div style="font-size: 0.8rem; color: var(--fg-muted);">Avg Rating</div>
-      </div>
-    </div>
-
-    {% if hardcover_stats.currently_reading %}
-    <h4 style="color: var(--fg-bright); margin-bottom: 0.75rem;"><i class="fa-solid fa-book-reader"></i> Currently Reading</h4>
-    <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem;">
-      {% for book in hardcover_stats.currently_reading %}
-      <div style="background: var(--bg-hard); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.85rem 1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-          <strong>{{ book.title }}</strong>
-          <span style="color: var(--gruv-yellow); font-size: 0.85rem; font-weight: bold;">In Progress</span>
-        </div>
-        {% if book.pages %}
-        <div style="color: var(--fg-muted); font-size: 0.85rem;">{{ book.pages }} pages</div>
-        {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-
-    {% if hardcover_stats.recent_reads %}
-    <h4 style="color: var(--fg-bright); margin-bottom: 0.75rem;"><i class="fa-solid fa-circle-check"></i> Recent Library Additions &amp; Completed Books</h4>
-    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-      {% for book in hardcover_stats.recent_reads %}
-      <div style="background: var(--bg-hard); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.85rem 1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-          <strong>{{ book.title }}</strong>
-          <span style="color: var(--gruv-green); font-size: 0.85rem; font-weight: bold;">
-            {% if book.rating %}Rated {{ book.rating }} ★{% else %}Finished{% endif %}
-          </span>
-        </div>
-        {% if book.pages %}
-        <div style="color: var(--fg-muted); font-size: 0.85rem;">{{ book.pages }} pages</div>
-        {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  <div class="post-article" style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+<article class="entry">
+  <p class="muted">{{ post.date }}</p>
+  <div class="entry-body article">
     {{ post.content_html | safe }}
+    {% if post.links | length > 1 %}
+    <button type="button" class="action-btn" id="random-link"><i class="fa-solid fa-shuffle"></i> Pick a random website</button>
+    {% endif %}
+  </div>
+</article>
+
+{% for link in post.links %}
+<div class="entry">
+  <h2 class="entry-title">{{ link.name }}</h2>
+  <div class="entry-body">
+    {% if link.description %}
+    <p class="prose">{{ link.description }}</p>
+    {% endif %}
+    {% if link.url %}
+    {{ site_row(link.url, "data-site-link") }}
+    {% endif %}
   </div>
 </div>
+{% endfor %}
+
+{% if hardcover_stats %}
+{% macro book_rows(books) %}
+<ul class="link-list">
+  {% for book in books %}
+  <li class="row-link">
+    <i class="fa-solid fa-book"></i> <span>{{ book.title }}</span>
+    <span class="trailing">
+      {%- if book.pages %}{{ book.pages }} pages{% endif %}
+      {%- if book.rating and book.rating != "N/A" %}{{ ", " if book.pages }}rated {{ book.rating }}{% endif -%}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+<div class="entry">
+  <div>
+    <h2 class="entry-title">So far</h2>
+    <p class="muted">{{ "Live from Hardcover" if hardcover_stats.is_live else "Saved snapshot" }}</p>
+  </div>
+  <p>{{ hardcover_stats.books_read_count }} books, {{ "{:,}".format(hardcover_stats.pages_read_count) }} pages, rated {{ hardcover_stats.avg_rating }} out of 5 on average.</p>
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Currently reading</h2>
+  {{ book_rows(hardcover_stats.currently_reading) }}
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Recently read</h2>
+  {{ book_rows(hardcover_stats.recent_reads) }}
+</div>
+{% endif %}
 {% endblock %}

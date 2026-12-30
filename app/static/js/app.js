@@ -1,528 +1,528 @@
 document.addEventListener('DOMContentLoaded', () => {
-  let mode = 'NORMAL';
-  let activeFocus = sessionStorage.getItem('active-focus') || 'EDITOR'; // 'EDITOR' | 'EXPLORER'
-  let gKeyPressCount = 0;
-  let gKeyTimeout = null;
-  let spacePressed = false;
-  let spaceTimeout = null;
-  let spaceBPressed = false;
-  let spaceBTimeout = null;
-  let treeKeyboardIndex = -1;
+  const LINE_HEIGHT_REM = 1.7; // matches .line-numbers-gutter div
+  const LEADER_TIMEOUT_MS = 800;
+  const DOUBLE_G_TIMEOUT_MS = 500;
 
-  const tabs = ['/', '/projects/', '/blog/', '/experience/', '/contact/'];
-  
+  // Everything here is in base.html, so it exists on every page
   const modeEl = document.getElementById('lualine-mode');
   const posEl = document.getElementById('lualine-pos');
   const timeEl = document.getElementById('lualine-time');
   const bufferInfoEl = document.getElementById('lualine-buffer-info');
   const explorer = document.getElementById('nvim-explorer');
-  const editorPane = document.getElementById('nvim-editor-pane');
-  const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
   const explorerSearch = document.getElementById('explorer-search');
-  const projectSearchInput = document.getElementById('project-search');
-  const helpModal = document.getElementById('vim-help-modal');
-  const helpToggleBtn = document.getElementById('help-toggle');
-  const closeHelpBtn = document.getElementById('close-help-btn');
-  const gutter = document.getElementById('line-numbers-gutter');
+  const editorPane = document.getElementById('nvim-editor-pane');
   const editorBody = document.querySelector('.editor-body');
+  const contentWrapper = document.getElementById('editor-content-wrapper');
+  const gutter = document.getElementById('line-numbers-gutter');
+  const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+  const tabWrapper = document.getElementById('tab-list-wrapper');
+  const helpModal = document.getElementById('vim-help-modal');
+  const tabElements = Array.from(tabWrapper.querySelectorAll('.tab-item'));
+  const treeItems = Array.from(document.querySelectorAll('#explorer-tree .tree-item'));
 
-  // 1. Set Active Window Focus (Explorer vs Editor) & Highlight Borders
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const narrowScreen = window.matchMedia('(max-width: 850px)');
+
+  let mode = 'NORMAL'; // 'NORMAL' | 'SEARCH'
+  let activeFocus = sessionStorage.getItem('active-focus') || 'EDITOR'; // 'EDITOR' | 'EXPLORER'
+  let treeKeyboardIndex = -1;
+  let pendingKeys = ''; // '' | '<Space>' | '<Space>b'
+  let pendingKeysTimeout = null;
+  let gPressed = false;
+  let gTimeout = null;
+
+  const TABS = tabElements.map(tab => tab.dataset.path);
+
+  function normalizePath(path) {
+    return path.endsWith('/') ? path : `${path}/`;
+  }
+
+  let currentPath = normalizePath(window.location.pathname);
+
+  // -------------------------------------------------------------
+  // Window focus (Explorer vs Editor)
+  // -------------------------------------------------------------
   function setFocus(targetFocus) {
     activeFocus = targetFocus;
     sessionStorage.setItem('active-focus', activeFocus);
-    if (activeFocus === 'EXPLORER') {
-      if (explorer && explorer.classList.contains('collapsed')) {
-        toggleSidebar();
-      }
-      if (explorer) explorer.classList.add('focus-active');
-      if (editorPane) editorPane.classList.remove('focus-active');
-      if (bufferInfoEl) bufferInfoEl.innerHTML = '<i class="fa-solid fa-folder-open"></i> [EXPLORER FOCUS]';
 
-      const visibleItems = getVisibleTreeItems();
-      if (visibleItems.length > 0 && treeKeyboardIndex === -1) {
-        setTreeItemFocus(0);
-      }
-    } else {
-      if (editorPane) editorPane.classList.add('focus-active');
-      if (explorer) explorer.classList.remove('focus-active');
-      if (bufferInfoEl) {
-        let path = window.location.pathname;
-        if (path.endsWith('/') && path.length > 1) path = path.slice(0, -1);
-        path = path === '/' ? 'index' : path.replace(/^\//, '');
-        bufferInfoEl.innerHTML = `<i class="fa-solid fa-bars-staggered"></i> ${path}.buffer`;
-      }
-      clearTreeItemFocus();
-    }
+    const explorerFocused = activeFocus === 'EXPLORER';
+    if (explorerFocused && explorer.classList.contains('collapsed')) toggleSidebar();
+    explorer.classList.toggle('focus-active', explorerFocused);
+    editorPane.classList.toggle('focus-active', !explorerFocused);
+
+    if (!explorerFocused) clearTreeItemFocus();
+    else if (treeKeyboardIndex === -1) setTreeItemFocus(0);
   }
-
-  // Global pointerdown listener: Mouse click on Explorer or Editor immediately switches active focus exactly like Ctrl+H / Ctrl+L
-  document.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.tab-close') || e.target.closest('#help-toggle') || e.target.closest('#sidebar-toggle-btn')) return;
-
-    const treeItem = e.target.closest('#explorer-tree .tree-item');
-    const explorerPane = e.target.closest('#nvim-explorer');
-    const editorWindow = e.target.closest('#nvim-editor-pane');
-
-    if (treeItem) {
-      setFocus('EXPLORER');
-      const visibleItems = getVisibleTreeItems();
-      const itemIdx = visibleItems.indexOf(treeItem);
-      if (itemIdx !== -1) {
-        setTreeItemFocus(itemIdx);
-      }
-    } else if (explorerPane) {
-      setFocus('EXPLORER');
-    } else if (editorWindow) {
-      setFocus('EDITOR');
-    }
-  }, true);
-
-  // Set initial focus state on load
-  setFocus(activeFocus);
-
-  // -------------------------------------------------------------
-  // Dynamic Buffer / Tab Close & Reopen Manager
-  // -------------------------------------------------------------
-  function getClosedTabs() {
-    try {
-      return JSON.parse(localStorage.getItem('closed-tabs') || '[]');
-    } catch {
-      return [];
-    }
-  }
-
-  function saveClosedTabs(closedList) {
-    localStorage.setItem('closed-tabs', JSON.stringify(closedList));
-  }
-
-  function normalizePath(p) {
-    if (!p) return '/';
-    if (!p.endsWith('/')) p += '/';
-    return p;
-  }
-
-  function getTabOrder() {
-    try {
-      const stored = localStorage.getItem('tab-order');
-      if (stored) return JSON.parse(stored);
-    } catch {}
-    return ['/', '/projects/', '/blog/', '/experience/', '/contact/'];
-  }
-
-  function saveTabOrder(order) {
-    localStorage.setItem('tab-order', JSON.stringify(order));
-  }
-
-  function reopenTab(path) {
-    const norm = normalizePath(path);
-    let closed = getClosedTabs();
-    const wasClosed = closed.includes(norm);
-    if (wasClosed) {
-      closed = closed.filter(item => item !== norm);
-      saveClosedTabs(closed);
-    }
-
-    let order = getTabOrder();
-    if (!order.includes(norm)) {
-      order.push(norm);
-      saveTabOrder(order);
-    } else if (wasClosed) {
-      order = order.filter(p => p !== norm);
-      order.push(norm);
-      saveTabOrder(order);
-    }
-  }
-
-  function renderTablineState() {
-    const currentPath = normalizePath(window.location.pathname);
-    const closed = getClosedTabs();
-    const order = getTabOrder();
-    const wrapper = document.getElementById('tab-list-wrapper');
-    const dashboard = document.getElementById('lazyvim-dashboard');
-    const contentWrapper = document.getElementById('editor-content-wrapper');
-
-    const openTabs = tabs.filter(t => !closed.includes(normalizePath(t)));
-    const allClosed = openTabs.length === 0;
-
-    if (allClosed) {
-      if (wrapper) {
-        wrapper.querySelectorAll('.tab-item').forEach(t => t.style.display = 'none');
-      }
-      if (dashboard) dashboard.style.display = 'flex';
-      if (contentWrapper) contentWrapper.style.display = 'none';
-      if (bufferInfoEl) bufferInfoEl.innerHTML = '<i class="fa-solid fa-terminal"></i> [LAZYVIM DASHBOARD]';
-      return;
-    }
-
-    if (dashboard) dashboard.style.display = 'none';
-    if (contentWrapper) contentWrapper.style.display = 'block';
-
-    reopenTab(currentPath); // Always keep current buffer open when navigating
-
-    if (!wrapper) return;
-
-    const tabMap = {};
-    document.querySelectorAll('#tab-list-wrapper .tab-item').forEach((tab) => {
-      const norm = normalizePath(tab.dataset.path);
-      tabMap[norm] = tab;
-    });
-
-    let visibleIndex = 1;
-
-    // Append DOM nodes in dynamic open order
-    order.forEach((path) => {
-      const tab = tabMap[path];
-      if (tab) {
-        if (closed.includes(path)) {
-          tab.style.display = 'none';
-          tab.classList.remove('tab-opening');
-        } else {
-          const isWasHidden = tab.style.display === 'none';
-          tab.style.display = 'flex';
-          wrapper.appendChild(tab);
-
-          const numSpan = tab.querySelector('.tab-num');
-          if (numSpan) numSpan.textContent = visibleIndex;
-          visibleIndex++;
-
-          if (isWasHidden) {
-            tab.classList.remove('tab-opening');
-            void tab.offsetWidth;
-            tab.classList.add('tab-opening');
-            setTimeout(() => tab.classList.remove('tab-opening'), 300);
-          }
-        }
-      }
-    });
-  }
-
-  function animateTabClose(tabElements, callback) {
-    const list = Array.isArray(tabElements) ? tabElements : [tabElements];
-    const valid = list.filter(Boolean);
-    if (valid.length === 0) {
-      if (callback) callback();
-      return;
-    }
-    valid.forEach(el => el.classList.add('tab-closing'));
-    setTimeout(() => {
-      valid.forEach(el => el.classList.remove('tab-closing'));
-      if (callback) callback();
-    }, 180);
-  }
-
-  function closeCurrentBuffer() {
-    const currentPath = normalizePath(window.location.pathname);
-    const activeTabElem = document.querySelector(`.tab-item[data-path="${window.location.pathname}"]`) || document.querySelector(`.tab-item[data-path="${currentPath}"]`);
-
-    let closed = getClosedTabs();
-    if (!closed.includes(currentPath)) {
-      closed.push(currentPath);
-      saveClosedTabs(closed);
-    }
-
-    animateTabClose(activeTabElem, () => {
-      const openTabs = tabs.filter(t => !closed.includes(normalizePath(t)));
-      if (openTabs.length > 0) {
-        window.location.href = openTabs[0];
-      } else {
-        renderTablineState();
-      }
-    });
-  }
-
-  function closeOtherBuffers() {
-    const currentPath = normalizePath(window.location.pathname);
-    const otherTabElems = Array.from(document.querySelectorAll('#tab-list-wrapper .tab-item')).filter(t => {
-      return normalizePath(t.dataset.path) !== currentPath;
-    });
-
-    const otherTabs = tabs.map(t => normalizePath(t)).filter(t => t !== currentPath);
-    saveClosedTabs(otherTabs);
-
-    animateTabClose(otherTabElems, () => {
-      renderTablineState();
-    });
-  }
-
-  // Handle Tab Close Click ('x' button) using event delegation
-  const handleTabClose = (e) => {
-    const closeBtn = e.target.closest('.tab-close');
-    if (!closeBtn) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-
-    const rawPath = closeBtn.dataset.path || (closeBtn.parentElement ? closeBtn.parentElement.dataset.path : null);
-    const path = normalizePath(rawPath);
-    if (!path) return;
-
-    const tabElem = closeBtn.closest('.tab-item');
-
-    let closed = getClosedTabs();
-    if (!closed.includes(path)) {
-      closed.push(path);
-      saveClosedTabs(closed);
-    }
-
-    const currentPath = normalizePath(window.location.pathname);
-    animateTabClose(tabElem, () => {
-      if (path === currentPath) {
-        const openTabs = tabs.filter(t => !closed.includes(normalizePath(t)));
-        if (openTabs.length > 0) {
-          window.location.href = openTabs[0];
-        } else {
-          renderTablineState();
-        }
-      } else {
-        renderTablineState();
-      }
-    });
-  };
-
-  const tabWrapper = document.getElementById('tab-list-wrapper');
-  if (tabWrapper) {
-    tabWrapper.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.tab-close')) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-        handleTabClose(e);
-      }
-    }, true);
-    tabWrapper.addEventListener('click', (e) => {
-      if (e.target.closest('.tab-close')) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-      }
-    }, true);
-  }
-
-  // Re-open buffer when clicking any Explorer tree item
-  document.querySelectorAll('#explorer-tree .tree-item').forEach((treeLink) => {
-    treeLink.addEventListener('click', () => {
-      const path = treeLink.dataset.path;
-      if (path) {
-        reopenTab(path);
-      }
-    });
-  });
-
-  renderTablineState();
 
   function getVisibleTreeItems() {
-    return Array.from(document.querySelectorAll('#explorer-tree .tree-item')).filter(
-      item => item.style.display !== 'none'
-    );
+    return treeItems.filter(item => item.style.display !== 'none');
   }
 
   function setTreeItemFocus(idx) {
     const visibleItems = getVisibleTreeItems();
     if (visibleItems.length === 0) return;
-    
+
     treeKeyboardIndex = Math.max(0, Math.min(visibleItems.length - 1, idx));
     visibleItems.forEach((item, i) => {
-      if (i === treeKeyboardIndex) {
-        item.classList.add('tree-keyboard-focused');
-        item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      } else {
-        item.classList.remove('tree-keyboard-focused');
-      }
+      item.classList.toggle('tree-keyboard-focused', i === treeKeyboardIndex);
     });
+    visibleItems[treeKeyboardIndex].scrollIntoView({ block: 'nearest' });
   }
 
   function clearTreeItemFocus() {
     treeKeyboardIndex = -1;
-    document.querySelectorAll('#explorer-tree .tree-item').forEach(i => i.classList.remove('tree-keyboard-focused'));
+    treeItems.forEach(item => item.classList.remove('tree-keyboard-focused'));
   }
 
-  // 2. Line Numbers Calculation
-  function generateLineNumbers() {
-    if (!gutter || !editorBody) return;
+  // Clicking a pane (or a tab, for the editor) focuses it, like Ctrl+H / Ctrl+L
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.tab-close, #help-toggle, #sidebar-toggle-btn')) return;
 
-    const contentHeight = editorBody.clientHeight;
-    const lineHeight = 28.8;
-    const exactLineCount = Math.max(1, Math.round(contentHeight / lineHeight));
-    
-    if (gutter.children.length === exactLineCount) return;
-
-    const currentScrollLine = Math.min(
-      exactLineCount,
-      Math.max(1, Math.floor((editorPane ? editorPane.scrollTop : 0) / lineHeight) + 1)
-    );
-
-    let html = '';
-    for (let i = 1; i <= exactLineCount; i++) {
-      const isCurrent = i === currentScrollLine;
-      html += `<div class="${isCurrent ? 'current' : ''}">${i}</div>`;
+    if (e.target.closest('#nvim-explorer')) {
+      setFocus('EXPLORER');
+      const itemIdx = getVisibleTreeItems().indexOf(e.target.closest('.tree-item'));
+      if (itemIdx !== -1) setTreeItemFocus(itemIdx);
+    } else if (e.target.closest('#nvim-editor-pane, .tab-item')) {
+      setFocus('EDITOR');
     }
-    gutter.innerHTML = html;
-  }
+  }, true);
 
-  generateLineNumbers();
-  window.addEventListener('resize', generateLineNumbers);
-
-  // 3. Sidebar Toggle
-  function toggleSidebar() {
-    if (!explorer) return;
-    explorer.classList.toggle('collapsed');
-    const isCollapsed = explorer.classList.contains('collapsed');
-    localStorage.setItem('explorer-collapsed', isCollapsed ? 'true' : 'false');
-
-    if (sidebarToggleBtn) {
-      if (isCollapsed) {
-        sidebarToggleBtn.classList.remove('is-open');
-      } else {
-        sidebarToggleBtn.classList.add('is-open');
-      }
+  // -------------------------------------------------------------
+  // Tabs: pages open as buffers when visited, and stay open for the session
+  // -------------------------------------------------------------
+  function getOpenTabs() {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem('open-tabs')) || [];
+      return stored.filter(path => TABS.includes(path));
+    } catch {
+      return [];
     }
   }
 
-  if (localStorage.getItem('explorer-collapsed') === 'true' && explorer) {
-    explorer.classList.add('collapsed');
+  function saveOpenTabs(paths) {
+    sessionStorage.setItem('open-tabs', JSON.stringify(paths));
   }
 
-  if (explorer && !explorer.classList.contains('collapsed') && sidebarToggleBtn) {
-    sidebarToggleBtn.classList.add('is-open');
+  // Blog posts belong to the blog tab; the landing page has none
+  function getCurrentTabPath() {
+    return currentPath.startsWith('/blog/') ? '/blog/' : currentPath;
   }
 
-  requestAnimationFrame(() => {
-    document.documentElement.classList.remove('explorer-is-collapsed');
+  function openCurrentTab() {
+    const path = getCurrentTabPath();
+    const openTabs = getOpenTabs();
+    if (TABS.includes(path) && !openTabs.includes(path)) saveOpenTabs([...openTabs, path]);
+  }
+
+  function renderTabline() {
+    const openTabs = getOpenTabs();
+    tabElements.forEach((tab) => {
+      const position = openTabs.indexOf(tab.dataset.path);
+      tab.classList.toggle('active', tab.dataset.path === getCurrentTabPath());
+      tab.style.display = position === -1 ? 'none' : 'flex';
+      tab.style.order = position;
+      tab.querySelector('.tab-num').textContent = position + 1;
+    });
+
+    const currentFile = treeItems.find(item => item.pathname === currentPath);
+    let bufferName = '[No Name]';
+    if (currentFile) bufferName = currentFile.textContent.trim();
+    else if (currentPath === '/') bufferName = '[dashboard]';
+    bufferInfoEl.innerHTML = `<i class="fa-solid fa-bars-staggered"></i> ${bufferName}`;
+    treeItems.forEach(item => item.classList.toggle('selected', item === currentFile));
+  }
+
+  function closeTab(path) {
+    const openTabs = getOpenTabs();
+    const position = openTabs.indexOf(path);
+    if (position === -1) return;
+
+    const remaining = openTabs.filter(p => p !== path);
+    saveOpenTabs(remaining);
+    if (path === getCurrentTabPath()) {
+      // Fall back to a neighbouring tab, or the landing page after the last one
+      navigate(remaining[Math.min(position, remaining.length - 1)] ?? '/');
+    } else {
+      renderTabline();
+    }
+  }
+
+  function closeOtherTabs() {
+    saveOpenTabs(getOpenTabs().filter(path => path === getCurrentTabPath()));
+    renderTabline();
+  }
+
+  // Close on pointerdown, and swallow the click so the tab's link isn't followed
+  ['pointerdown', 'click'].forEach((eventType) => {
+    tabWrapper.addEventListener(eventType, (e) => {
+      const closeBtn = e.target.closest('.tab-close');
+      if (!closeBtn) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (eventType === 'pointerdown') closeTab(closeBtn.dataset.path);
+    }, true);
   });
 
-  if (sidebarToggleBtn) {
-    sidebarToggleBtn.addEventListener('click', toggleSidebar);
+  function getVisibleTabs() {
+    return tabElements
+      .filter(tab => tab.style.display !== 'none')
+      .sort((a, b) => a.style.order - b.style.order);
   }
 
-  // 4. Live Time Update
+  function navigateTab(offset) {
+    const visibleTabs = getVisibleTabs();
+    if (visibleTabs.length === 0) return;
+
+    const currentIdx = visibleTabs.findIndex(t => t.dataset.path === getCurrentTabPath());
+    // With no tab active, going right starts at the first and left at the last
+    const startIdx = currentIdx === -1 && offset < 0 ? 0 : currentIdx;
+    const targetIdx = (startIdx + offset + visibleTabs.length) % visibleTabs.length;
+    navigate(visibleTabs[targetIdx].dataset.path);
+  }
+
+  function navigateToVisibleTab(tabNumber) {
+    const tab = getVisibleTabs()[tabNumber - 1];
+    if (tab) navigate(tab.dataset.path);
+  }
+
+  // -------------------------------------------------------------
+  // Navigation: swap the page content in place instead of reloading
+  // -------------------------------------------------------------
+  const pageCache = new Map();
+  let latestNavigation = 0;
+
+  function loadPage(path) {
+    if (!pageCache.has(path)) {
+      const page = fetch(path).then(async (response) => {
+        if (!response.ok) throw new Error(`${path}: ${response.status}`);
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        return {
+          title: doc.title,
+          description: doc.querySelector('meta[name="description"]').content,
+          html: doc.getElementById('editor-content-wrapper').innerHTML,
+        };
+      });
+      page.catch(() => pageCache.delete(path));
+      pageCache.set(path, page);
+    }
+    return pageCache.get(path);
+  }
+
+  async function navigate(path, { push = true, scroll = 0 } = {}) {
+    const navigation = ++latestNavigation;
+    let page;
+    try {
+      page = await loadPage(path);
+    } catch {
+      window.location.href = path; // let the browser show the real error page
+      return;
+    }
+    if (navigation !== latestNavigation) return; // a newer click won
+
+    if (push && path !== currentPath) window.history.pushState({}, '', path);
+    currentPath = path;
+    document.title = page.title;
+    document.querySelector('meta[name="description"]').content = page.description;
+    contentWrapper.innerHTML = page.html;
+    if (narrowScreen.matches) setSidebarCollapsed(true);
+
+    openCurrentTab();
+    renderTabline();
+    generateLineNumbers(); // sets the scrollable height, so it comes before scrolling
+    editorPane.scrollTop = scroll;
+    updateScrollPos();
+  }
+
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('a[href]');
+    if (!link || e.defaultPrevented || e.button !== 0) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || link.target) return;
+    // Pages all end in a slash; leave files, anchors and other sites to the browser
+    if (link.origin !== window.location.origin || link.hash || !link.pathname.endsWith('/')) return;
+
+    e.preventDefault();
+    navigate(link.pathname);
+  });
+
+  document.addEventListener('pointerover', (e) => {
+    const link = e.target.closest('a[href^="/blog/"]');
+    if (link) loadPage(link.pathname).catch(() => {});
+  });
+
+  window.addEventListener('popstate', () => {
+    const path = normalizePath(window.location.pathname);
+    if (path === currentPath) return; // only the #anchor changed
+    navigate(path, { push: false, scroll: window.history.state?.scroll ?? 0 });
+  });
+
+  // -------------------------------------------------------------
+  // Sidebar
+  // -------------------------------------------------------------
+  function setSidebarCollapsed(isCollapsed) {
+    explorer.classList.toggle('collapsed', isCollapsed);
+    sidebarToggleBtn.classList.toggle('is-open', !isCollapsed);
+  }
+
+  function toggleSidebar() {
+    const isCollapsed = !explorer.classList.contains('collapsed');
+    setSidebarCollapsed(isCollapsed);
+    // On narrow screens it's a temporary overlay, so don't remember it
+    if (!narrowScreen.matches) localStorage.setItem('explorer-collapsed', String(isCollapsed));
+    generateLineNumbers();
+  }
+
+  sidebarToggleBtn.addEventListener('click', toggleSidebar);
+
+  // -------------------------------------------------------------
+  // Line numbers & statusline
+  // -------------------------------------------------------------
+  let highlightedLine = null;
+
+  // Text scales with the window, so this can change
+  function getLineHeight() {
+    return LINE_HEIGHT_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  }
+
+  function getCurrentLine() {
+    return Math.floor(editorPane.scrollTop / getLineHeight()) + 1;
+  }
+
+  function highlightCurrentLine() {
+    const lineEl = gutter.children[Math.min(gutter.children.length, getCurrentLine()) - 1];
+    if (lineEl === highlightedLine) return;
+    highlightedLine?.classList.remove('current');
+    lineEl?.classList.add('current');
+    highlightedLine = lineEl;
+  }
+
+  function generateLineNumbers() {
+    const lineCount = Math.max(1, Math.round(editorBody.clientHeight / getLineHeight()));
+    if (gutter.children.length === lineCount) return;
+
+    gutter.innerHTML = Array.from({ length: lineCount }, (_, i) => `<div>${i + 1}</div>`).join('');
+    highlightCurrentLine();
+  }
+
+  function updateScrollPos() {
+    const total = editorPane.scrollHeight - editorPane.clientHeight;
+    const current = editorPane.scrollTop;
+    const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+
+    let label = `${pct}%`;
+    if (current === 0) label = 'Top';
+    else if (pct >= 99) label = 'Bot';
+
+    posEl.textContent = `${label} ${getCurrentLine()}:1`;
+    highlightCurrentLine();
+  }
+
   function updateTime() {
-    if (!timeEl) return;
     const now = new Date();
     const hrs = String(now.getHours()).padStart(2, '0');
     const mins = String(now.getMinutes()).padStart(2, '0');
     timeEl.innerHTML = `<i class="fa-regular fa-clock"></i> ${hrs}:${mins}`;
   }
-  setInterval(updateTime, 10000);
-  updateTime();
 
-  // 5. Statusline Mode & Scroll Pos
   function setMode(newMode) {
     mode = newMode;
-    if (!modeEl) return;
     modeEl.textContent = mode;
-    if (mode === 'SEARCH') {
-      modeEl.style.background = '#fabd2f';
-      modeEl.style.color = '#1d2021';
-    } else {
-      modeEl.style.background = '#a89984';
-      modeEl.style.color = '#1d2021';
-    }
+    modeEl.style.background = mode === 'SEARCH' ? 'var(--accent)' : '';
   }
 
-  function updateScrollPos() {
-    if (!posEl || !editorPane) return;
-    const total = editorPane.scrollHeight - editorPane.clientHeight;
-    const current = editorPane.scrollTop;
-    const pct = total > 0 ? Math.round((current / total) * 100) : 0;
-    
-    let label = `${pct}%`;
-    if (current === 0) label = 'Top';
-    else if (pct >= 99) label = 'Bot';
+  new ResizeObserver(generateLineNumbers).observe(editorBody);
 
-    const line = Math.floor(current / 28.8) + 1;
-    posEl.textContent = `${label} ${line}:1`;
+  let scrollFrame = null;
+  let saveScrollTimeout = null;
+  editorPane.addEventListener('scroll', () => {
+    scrollFrame ??= requestAnimationFrame(() => {
+      scrollFrame = null;
+      updateScrollPos();
+    });
+    // Remember the position so Back returns to it
+    clearTimeout(saveScrollTimeout);
+    const path = currentPath;
+    saveScrollTimeout = setTimeout(() => {
+      if (path === currentPath) window.history.replaceState({ scroll: editorPane.scrollTop }, '');
+    }, 100);
+  }, { passive: true });
 
-    if (gutter && gutter.children.length > 0) {
-      const lineDivs = gutter.children;
-      const targetIdx = Math.min(lineDivs.length - 1, line - 1);
-      for (let i = 0; i < lineDivs.length; i++) {
-        if (i === targetIdx) {
-          lineDivs[i].classList.add('current');
-        } else {
-          lineDivs[i].classList.remove('current');
-        }
-      }
-    }
-  }
-
-  if (editorPane) {
-    editorPane.addEventListener('scroll', updateScrollPos);
-  }
-  updateScrollPos();
-
-  // 6. Live Search
-  if (explorerSearch) {
-    explorerSearch.addEventListener('focus', () => setMode('SEARCH'));
-    explorerSearch.addEventListener('blur', () => setMode('NORMAL'));
-    explorerSearch.addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase().trim();
-      
-      const treeItems = document.querySelectorAll('#explorer-tree .tree-item');
-      treeItems.forEach(item => {
-        const name = item.dataset.name || item.textContent.toLowerCase();
-        item.style.display = (!q || name.includes(q)) ? 'flex' : 'none';
-      });
-
-      const projectCards = document.querySelectorAll('.project-card');
-      projectCards.forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = (!q || text.includes(q)) ? 'block' : 'none';
-      });
-
-      if (activeFocus === 'EXPLORER') setTreeItemFocus(0);
+  // -------------------------------------------------------------
+  // Explorer search
+  // -------------------------------------------------------------
+  function filterTree() {
+    const query = explorerSearch.value.toLowerCase().trim();
+    treeItems.forEach((item) => {
+      item.style.display = item.dataset.name.includes(query) ? 'flex' : 'none';
     });
   }
 
-  // 7. Tab Switching Helpers (H / L and Number Keys 1..5)
-  function navigateTab(direction) {
-    const visibleTabs = Array.from(document.querySelectorAll('#tab-list-wrapper .tab-item')).filter(
-      tab => tab.style.display !== 'none'
-    );
-    if (visibleTabs.length === 0) return;
+  explorerSearch.addEventListener('focus', () => setMode('SEARCH'));
+  explorerSearch.addEventListener('blur', () => setMode('NORMAL'));
+  explorerSearch.addEventListener('input', () => {
+    filterTree();
+    if (activeFocus === 'EXPLORER') setTreeItemFocus(0);
+  });
 
-    let currentPath = normalizePath(window.location.pathname);
-    let currIdx = visibleTabs.findIndex(tab => normalizePath(tab.dataset.path) === currentPath);
-    if (currIdx === -1) currIdx = 0;
+  // -------------------------------------------------------------
+  // Random website button, on articles with a list of links
+  // -------------------------------------------------------------
+  let lastRandomUrl = null;
 
-    let targetIdx;
-    if (direction === 'left') {
-      targetIdx = (currIdx - 1 + visibleTabs.length) % visibleTabs.length;
+  contentWrapper.addEventListener('click', (e) => {
+    if (!e.target.closest('#random-link')) return;
+
+    const urls = Array.from(contentWrapper.querySelectorAll('[data-site-link]'), link => link.href);
+    const choices = urls.filter(url => url !== lastRandomUrl); // never the same one twice running
+    lastRandomUrl = choices[Math.floor(Math.random() * choices.length)];
+    window.open(lastRandomUrl, '_blank', 'noopener');
+  });
+
+  // -------------------------------------------------------------
+  // Help modal
+  // -------------------------------------------------------------
+  function toggleHelpModal() {
+    helpModal.style.display = helpModal.style.display === 'flex' ? 'none' : 'flex';
+  }
+
+  function closeHelpModal() {
+    helpModal.style.display = 'none';
+  }
+
+  document.getElementById('help-toggle').addEventListener('click', toggleHelpModal);
+  contentWrapper.addEventListener('click', (e) => {
+    if (e.target.closest('#dashboard-help-btn')) toggleHelpModal();
+  });
+  document.getElementById('close-help-btn').addEventListener('click', closeHelpModal);
+
+  // -------------------------------------------------------------
+  // Keyboard shortcuts
+  // -------------------------------------------------------------
+  function setPendingKeys(keys) {
+    clearTimeout(pendingKeysTimeout);
+    pendingKeys = keys;
+    if (keys) pendingKeysTimeout = setTimeout(() => { pendingKeys = ''; }, LEADER_TIMEOUT_MS);
+  }
+
+  // <Space>e, <Space>bd and <Space>bo. Returns true if the key was part of a sequence.
+  function handleLeaderKey(e) {
+    const key = e.key.toLowerCase();
+
+    if (e.code === 'Space') {
+      setPendingKeys('<Space>');
+    } else if (pendingKeys === '<Space>' && e.key === 'e') {
+      toggleSidebar();
+      setPendingKeys('');
+    } else if (pendingKeys === '<Space>' && key === 'b') {
+      setPendingKeys('<Space>b');
+    } else if (pendingKeys === '<Space>b' && key === 'd') {
+      closeTab(getCurrentTabPath());
+      setPendingKeys('');
+    } else if (pendingKeys === '<Space>b' && key === 'o') {
+      closeOtherTabs();
+      setPendingKeys('');
     } else {
-      targetIdx = (currIdx + 1) % visibleTabs.length;
+      return false;
     }
-    const targetPath = visibleTabs[targetIdx].dataset.path;
-    if (targetPath) {
-      window.location.href = targetPath;
+    e.preventDefault();
+    return true;
+  }
+
+  // Shortcuts on the landing page. Returns true if the key was handled.
+  function handleDashboardKey(e) {
+    const link = Array.from(contentWrapper.querySelectorAll('[data-key]'))
+      .find(el => el.dataset.key === e.key.toLowerCase());
+    if (!link) return false;
+
+    e.preventDefault();
+    link.click();
+    return true;
+  }
+
+  function onDoubleG(action) {
+    clearTimeout(gTimeout);
+    if (gPressed) {
+      gPressed = false;
+      action();
+    } else {
+      gPressed = true;
+      gTimeout = setTimeout(() => { gPressed = false; }, DOUBLE_G_TIMEOUT_MS);
     }
   }
 
-  function navigateToVisibleTab(tabNumber) {
-    const visibleTabs = Array.from(document.querySelectorAll('#tab-list-wrapper .tab-item')).filter(
-      tab => tab.style.display !== 'none'
-    );
-    const targetIdx = tabNumber - 1;
-    if (targetIdx >= 0 && targetIdx < visibleTabs.length) {
-      const targetPath = visibleTabs[targetIdx].dataset.path;
-      if (targetPath) {
-        window.location.href = targetPath;
-      }
+  function handleExplorerKey(e) {
+    const visibleItems = getVisibleTreeItems();
+    if (visibleItems.length === 0) return;
+
+    switch (e.key) {
+      case 'j':
+      case 'ArrowDown':
+        e.preventDefault();
+        setTreeItemFocus(treeKeyboardIndex + 1);
+        break;
+      case 'k':
+      case 'ArrowUp':
+        e.preventDefault();
+        setTreeItemFocus(treeKeyboardIndex - 1);
+        break;
+      case 'Enter':
+      case 'l':
+        e.preventDefault();
+        visibleItems[treeKeyboardIndex]?.click();
+        break;
+      case 'g':
+        onDoubleG(() => setTreeItemFocus(0));
+        break;
+      case 'G':
+        setTreeItemFocus(visibleItems.length - 1);
+        break;
     }
   }
 
-  // 8. Master Neovim Keyboard Shortcuts Engine
+  function handleEditorKey(e) {
+    // Smooth scrolling falls behind when a key is held down
+    const scrollBehavior = e.repeat || reducedMotion.matches ? 'auto' : 'smooth';
+
+    switch (e.key) {
+      case 'j':
+        editorPane.scrollBy({ top: 90, behavior: scrollBehavior });
+        break;
+      case 'k':
+        editorPane.scrollBy({ top: -90, behavior: scrollBehavior });
+        break;
+      case 'g':
+        onDoubleG(() => editorPane.scrollTo({ top: 0 }));
+        break;
+      case 'G':
+        editorPane.scrollTo({ top: editorPane.scrollHeight });
+        break;
+      case '/':
+        e.preventDefault();
+        explorerSearch.focus();
+        break;
+      case '?':
+        e.preventDefault();
+        toggleHelpModal();
+        break;
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+      case '5':
+        navigateToVisibleTab(Number(e.key));
+        break;
+    }
+  }
+
   document.addEventListener('keydown', (e) => {
     const isEditing = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
 
     if (e.key === 'Escape') {
       closeHelpModal();
-      if (explorerSearch) explorerSearch.value = '';
-      if (projectSearchInput) projectSearchInput.value = '';
+      explorerSearch.value = '';
       if (isEditing) document.activeElement.blur();
-      
-      document.querySelectorAll('#explorer-tree .tree-item').forEach(i => i.style.display = 'flex');
-      document.querySelectorAll('.project-card').forEach(c => c.style.display = 'block');
-      
+      filterTree();
       setFocus('EDITOR');
       setMode('NORMAL');
       return;
@@ -530,231 +530,44 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (isEditing) return;
 
-    // Ctrl + H / Ctrl + L for switching window split focus
-    if (e.ctrlKey && (e.key === 'h' || e.key === 'H')) {
+    const key = e.key.toLowerCase();
+    if (e.ctrlKey && (key === 'h' || key === 'l')) {
       e.preventDefault();
-      setFocus('EXPLORER');
+      setFocus(key === 'h' ? 'EXPLORER' : 'EDITOR');
       return;
     }
-    if (e.ctrlKey && (e.key === 'l' || e.key === 'L')) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts, e.g. copy
+    if (e.key === 'H' || e.key === 'L') {
       e.preventDefault();
-      setFocus('EDITOR');
-      return;
-    }
-
-    // Shift + H / H for Tab Left, Shift + L / L for Tab Right
-    if (e.key === 'H' || (e.shiftKey && (e.key === 'h' || e.key === 'H'))) {
-      e.preventDefault();
-      navigateTab('left');
-      return;
-    }
-    if (e.key === 'L' || (e.shiftKey && (e.key === 'l' || e.key === 'L'))) {
-      e.preventDefault();
-      navigateTab('right');
+      navigateTab(e.key === 'H' ? -1 : 1);
       return;
     }
 
-    if (mode === 'NORMAL') {
-      // Space sequence tracking for Neovim buffer commands (<Space> e, <Space> b d, <Space> b o)
-      if (e.code === 'Space') {
-        e.preventDefault();
-        spacePressed = true;
-        spaceBPressed = false;
-        clearTimeout(spaceTimeout);
-        clearTimeout(spaceBTimeout);
-        spaceTimeout = setTimeout(() => { spacePressed = false; }, 800);
-        return;
-      }
+    if (mode !== 'NORMAL') return;
+    if (handleLeaderKey(e)) return;
+    if (currentPath === '/' && handleDashboardKey(e)) return;
 
-      if (spacePressed && e.key === 'e') {
-        e.preventDefault();
-        toggleSidebar();
-        spacePressed = false;
-        clearTimeout(spaceTimeout);
-        return;
-      }
-
-      if (spacePressed && (e.key === 'b' || e.key === 'B')) {
-        e.preventDefault();
-        spaceBPressed = true;
-        spacePressed = false;
-        clearTimeout(spaceTimeout);
-        clearTimeout(spaceBTimeout);
-        spaceBTimeout = setTimeout(() => { spaceBPressed = false; }, 800);
-        return;
-      }
-
-      if (spaceBPressed && (e.key === 'd' || e.key === 'D')) {
-        e.preventDefault();
-        closeCurrentBuffer();
-        spaceBPressed = false;
-        clearTimeout(spaceBTimeout);
-        return;
-      }
-
-      if (spaceBPressed && (e.key === 'o' || e.key === 'O')) {
-        e.preventDefault();
-        closeOtherBuffers();
-        spaceBPressed = false;
-        clearTimeout(spaceBTimeout);
-        return;
-      }
-
-      // LazyVim Welcome Screen Dashboard Shortcuts (when all buffers are closed)
-      const closed = getClosedTabs();
-      const openTabs = tabs.filter(t => !closed.includes(normalizePath(t)));
-      if (openTabs.length === 0) {
-        if (e.key === 'o' || e.key === 'O') {
-          e.preventDefault();
-          reopenTab('/');
-          window.location.href = '/';
-          return;
-        }
-        if (e.key === 'p' || e.key === 'P') {
-          e.preventDefault();
-          reopenTab('/projects/');
-          window.location.href = '/projects/';
-          return;
-        }
-        if (e.key === 'b' && !spacePressed) {
-          e.preventDefault();
-          reopenTab('/blog/');
-          window.location.href = '/blog/';
-          return;
-        }
-        if (e.key === 'e' && !spacePressed) {
-          e.preventDefault();
-          reopenTab('/experience/');
-          window.location.href = '/experience/';
-          return;
-        }
-        if (e.key === 'c' || e.key === 'C') {
-          e.preventDefault();
-          reopenTab('/contact/');
-          window.location.href = '/contact/';
-          return;
-        }
-        if (e.key === 'f' || e.key === 'F') {
-          e.preventDefault();
-          if (explorerSearch) explorerSearch.focus();
-          return;
-        }
-      }
-
-      // Context-aware Vim Keybindings (Explorer Focus vs Editor Focus)
-      if (activeFocus === 'EXPLORER') {
-        const visibleItems = getVisibleTreeItems();
-        if (visibleItems.length === 0) return;
-
-        switch (e.key) {
-          case 'j':
-          case 'ArrowDown':
-            e.preventDefault();
-            setTreeItemFocus(treeKeyboardIndex + 1);
-            break;
-          case 'k':
-          case 'ArrowUp':
-            e.preventDefault();
-            setTreeItemFocus(treeKeyboardIndex - 1);
-            break;
-          case 'Enter':
-          case 'l':
-            e.preventDefault();
-            if (treeKeyboardIndex >= 0 && visibleItems[treeKeyboardIndex]) {
-              visibleItems[treeKeyboardIndex].click();
-            }
-            break;
-          case 'g':
-            gKeyPressCount++;
-            if (gKeyPressCount === 1) {
-              gKeyTimeout = setTimeout(() => { gKeyPressCount = 0; }, 500);
-            } else if (gKeyPressCount >= 2) {
-              setTreeItemFocus(0);
-              gKeyPressCount = 0;
-              clearTimeout(gKeyTimeout);
-            }
-            break;
-          case 'G':
-            setTreeItemFocus(visibleItems.length - 1);
-            break;
-        }
-      } else {
-        // EDITOR FOCUS MODE - Scroll inside editorPane buffer
-        switch (e.key) {
-          case 'j':
-            if (editorPane) editorPane.scrollBy({ top: 90, behavior: 'smooth' });
-            break;
-          case 'k':
-            if (editorPane) editorPane.scrollBy({ top: -90, behavior: 'smooth' });
-            break;
-          case 'g':
-            gKeyPressCount++;
-            if (gKeyPressCount === 1) {
-              gKeyTimeout = setTimeout(() => { gKeyPressCount = 0; }, 500);
-            } else if (gKeyPressCount >= 2) {
-              if (editorPane) editorPane.scrollTo({ top: 0, behavior: 'smooth' });
-              gKeyPressCount = 0;
-              clearTimeout(gKeyTimeout);
-            }
-            break;
-          case 'G':
-            if (editorPane) editorPane.scrollTo({ top: editorPane.scrollHeight, behavior: 'smooth' });
-            break;
-          case '/':
-            e.preventDefault();
-            if (explorerSearch) {
-              explorerSearch.focus();
-            } else if (projectSearchInput) {
-              projectSearchInput.focus();
-            }
-            break;
-          case '?':
-            e.preventDefault();
-            toggleHelpModal();
-            break;
-
-          // Dynamic 1..5 Buffer Nav (matches visible tab sequence 1..5)
-          case '1':
-            navigateToVisibleTab(1);
-            break;
-          case '2':
-            navigateToVisibleTab(2);
-            break;
-          case '3':
-            navigateToVisibleTab(3);
-            break;
-          case '4':
-            navigateToVisibleTab(4);
-            break;
-          case '5':
-            navigateToVisibleTab(5);
-            break;
-        }
-      }
-    }
+    if (activeFocus === 'EXPLORER') handleExplorerKey(e);
+    else handleEditorKey(e);
   });
 
-  // 9. Help Modal
-  function toggleHelpModal() {
-    if (!helpModal) return;
-    helpModal.style.display = helpModal.style.display === 'flex' ? 'none' : 'flex';
-  }
+  // -------------------------------------------------------------
+  // Initial state
+  // -------------------------------------------------------------
+  // Sidebar first: focusing a collapsed explorer would open it
+  setSidebarCollapsed(narrowScreen.matches || localStorage.getItem('explorer-collapsed') === 'true');
+  // The class set in base.html's <head> only prevents a flicker before this script runs
+  document.documentElement.classList.remove('explorer-is-collapsed');
+  setFocus(explorer.classList.contains('collapsed') ? 'EDITOR' : activeFocus);
+  openCurrentTab();
+  renderTabline();
+  generateLineNumbers();
+  updateScrollPos();
+  updateTime();
+  setInterval(updateTime, 10000);
 
-  function closeHelpModal() {
-    if (helpModal) helpModal.style.display = 'none';
-  }
-
-  const lazyvimHelpBtn = document.getElementById('lazyvim-help-btn');
-  if (helpToggleBtn) helpToggleBtn.addEventListener('click', toggleHelpModal);
-  if (lazyvimHelpBtn) lazyvimHelpBtn.addEventListener('click', toggleHelpModal);
-  if (closeHelpBtn) closeHelpBtn.addEventListener('click', closeHelpModal);
-
-  document.querySelectorAll('.lazyvim-btn[data-path]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const path = btn.dataset.path;
-      if (path) {
-        reopenTab(path);
-      }
-    });
-  });
+  // Fetch the tabs' pages while idle so switching to them is instant
+  const prefetchTabs = () => ['/', ...TABS].forEach(path => loadPage(path).catch(() => {}));
+  if ('requestIdleCallback' in window) requestIdleCallback(prefetchTabs);
+  else setTimeout(prefetchTabs, 500);
 });

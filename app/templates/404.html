@@ -1,14 +1,14 @@
 {% extends "base.html" %}
+{% from "_ui.html" import link_row %}
 
 {% block content %}
-<div style="text-align: center; padding: 4rem 1rem;">
-  <div style="font-size: 4rem; font-weight: 800; color: var(--gruv-red); font-family: var(--font-mono);">
-    E484: Can't open file
+<h1 class="page-title">E484: Can't open file</h1>
+
+<div class="entry">
+  <h2 class="entry-title">404</h2>
+  <div class="entry-body">
+    <p>The requested buffer or filepath does not exist in this workspace.</p>
+    {{ link_row("/", "Back to the start", "fa-solid fa-house") }}
   </div>
-  <h1 style="font-size: 2rem; color: var(--fg-bright); margin-bottom: 1rem;">404 Page Not Found</h1>
-  <p style="font-size: 1.15rem; color: var(--fg-muted); margin-bottom: 2rem;">
-    The requested buffer or filepath does not exist in this workspace.
-  </p>
-  <a href="/" class="action-btn">:e main.py &rarr; Return Home</a>
 </div>
 {% endblock %}

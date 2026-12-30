@@ -20,6 +20,9 @@ wheels/
 .installed.cfg
 *.egg
 
+# Secrets
+.env
+
 # Virtual Environment
 .venv/
 venv/
@@ -39,6 +42,8 @@ env/
 
 # Coverage & Testing
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 

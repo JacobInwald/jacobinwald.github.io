@@ -1,49 +1,32 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div style="margin-bottom: 2rem;">
-  <h1 style="font-size: 2rem; color: var(--gruv-yellow); margin: 0.5rem 0 1.5rem;">
-    Experience &amp; Skills
-  </h1>
-</div>
+<h1 class="page-title">Experience</h1>
 
-<div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 2rem;">
+{% for item in experience %}
+<article class="entry">
   <div>
-    <h2 style="font-size: 1.3rem; color: var(--gruv-yellow); margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem;">
-      Career &amp; Academic Timeline
-    </h2>
-
-    {% for item in experience %}
-    <div class="content-card">
-      <div style="font-size: 0.85rem; color: var(--gruv-green); font-weight: bold;">{{ item.period }}</div>
-      <h3 style="font-size: 1.25rem; color: var(--fg-bright); margin: 0.25rem 0;">{{ item.role }}</h3>
-      <div style="color: var(--gruv-blue); font-size: 0.95rem; margin-bottom: 0.75rem;">{{ item.company }} &bull; {{ item.location }}</div>
-      <p style="color: var(--fg-normal); margin-bottom: 0.75rem;">{{ item.description }}</p>
-
-      <ul style="padding-left: 1.25rem; color: var(--fg-muted); font-size: 0.9rem;">
-        {% for hl in item.highlights %}
-        <li style="margin-bottom: 0.25rem;">{{ hl }}</li>
-        {% endfor %}
-      </ul>
-    </div>
-    {% endfor %}
+    <h2 class="entry-title">{{ item.role }}</h2>
+    <p>{{ item.company }}</p>
+    <p class="muted">{{ item.period }}</p>
   </div>
-
-  <div>
-    <h2 style="font-size: 1.3rem; color: var(--gruv-yellow); margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.35rem;">
-      Technical Skills
-    </h2>
-
-    {% for cat in profile.skill_categories %}
-    <div class="content-card">
-      <h3 style="font-size: 1.05rem; color: var(--gruv-orange); margin: 0 0 0.5rem;">{{ cat.name }}</h3>
-      <div>
-        {% for skill in cat.skills %}
-        <span class="badge-tag" style="color: var(--fg-bright);">{{ skill }}</span>
-        {% endfor %}
-      </div>
-    </div>
-    {% endfor %}
+  <div class="entry-body">
+    <p class="prose">{{ item.description }}</p>
+    <ul>
+      {% for hl in item.highlights %}
+      <li>{{ hl }}</li>
+      {% endfor %}
+    </ul>
   </div>
+</article>
+{% endfor %}
+
+<h2 class="page-title section">Skills</h2>
+
+{% for cat in profile.skill_categories %}
+<div class="entry">
+  <h3 class="entry-title">{{ cat.name }}</h3>
+  <p>{{ cat.skills | join(", ") }}</p>
 </div>
+{% endfor %}
 {% endblock %}

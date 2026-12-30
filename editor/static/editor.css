@@ -1,0 +1,171 @@
+/* Builds on the site's own main.css for colours, inputs and buttons */
+body {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.sections {
+  overflow-y: auto;
+  padding: 0.75rem 0;
+  border-right: 1px solid var(--ui-2);
+}
+
+.sections h2 {
+  padding: 1rem 1rem 0.35rem;
+  color: var(--tx-2);
+  font-size: var(--text-small);
+}
+
+.sections button {
+  display: block;
+  font-size: var(--text-small);
+  width: 100%;
+  padding: 0.5rem 1rem;
+  background: none;
+  border: none;
+  color: var(--tx-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sections button:hover {
+  background: var(--ui);
+  color: var(--tx);
+}
+
+.sections button.selected {
+  background: var(--ui-2);
+  color: var(--tx);
+}
+
+.form-pane {
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.form-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem;
+  background: var(--bg);
+}
+
+.form-header .page-title {
+  margin: 0;
+}
+
+.status {
+  color: var(--tx-2);
+  font-size: var(--text-small);
+}
+
+.status.error {
+  color: var(--red);
+}
+
+form {
+  padding: 0 1.5rem 3rem;
+}
+
+.preview {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-left: 1px solid var(--ui-2);
+}
+
+textarea {
+  field-sizing: content;
+  min-height: 5rem;
+  resize: vertical;
+}
+
+textarea.markdown {
+  min-height: 45vh;
+}
+
+.checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.checkbox input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+.hint {
+  color: var(--tx-2);
+  font-size: var(--text-small);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.toolbar button,
+.item-header button {
+  padding: 0.4rem 0.75rem;
+  background: none;
+  border: none;
+  color: var(--tx-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.toolbar button:hover,
+.item-header button:hover:enabled {
+  background: var(--ui);
+  color: var(--tx);
+}
+
+.item-header button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.list-title {
+  margin: var(--row-gap) 0 0.75rem;
+  color: var(--tx);
+  font-size: 1rem;
+}
+
+.item {
+  margin-bottom: 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ui-2);
+}
+
+.item-header {
+  display: flex;
+  align-items: center;
+  margin: 0 -0.5rem 0.5rem 0;
+}
+
+.item-header strong {
+  flex: 1;
+  color: var(--tx);
+}
+
+.danger {
+  margin-top: 3rem;
+  color: var(--red);
+}
+
+@media (max-width: 1100px) {
+  body {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+
+  .preview {
+    display: none;
+  }
+}

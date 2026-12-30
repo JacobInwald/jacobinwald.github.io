@@ -1,9 +1,10 @@
-.PHONY: help install dev build test lint format mypy verify clean docker-build docker-run
+.PHONY: help install dev edit build test lint format mypy verify clean docker-build docker-run
 
 help:
 	@echo "Available commands:"
 	@echo "  make install      - Sync environment dependencies using uv"
 	@echo "  make dev          - Run local FastAPI dev server with auto-reload"
+	@echo "  make edit         - Edit the site's content in your browser"
 	@echo "  make build        - Compile Python web app into static site in dist/"
 	@echo "  make test         - Run test suite with pytest"
 	@echo "  make lint         - Check code formatting & linting with ruff"
@@ -20,6 +21,9 @@ install:
 dev:
 	uv run python run.py
 
+edit:
+	uv run python -m editor
+
 build:
 	uv run python build.py
 
@@ -35,7 +39,7 @@ format:
 	uv run ruff format .
 
 mypy:
-	-uv run mypy app build.py run.py
+	uv run mypy app editor build.py run.py
 
 verify: lint mypy test build
 
