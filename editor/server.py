@@ -7,22 +7,26 @@ elsewhere, such as in a code editor or by git, is never silently overwritten.
 import hashlib
 import json
 import re
+import shutil
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.config import DATA_DIR, POSTS_DIR
+from app.config import DATA_DIR, PHOTOS_DIR, POSTS_DIR
 from app.main import app as site
 from app.utils import split_frontmatter
+from editor.photos import add_photo
 
 DataName = Literal["profile", "projects", "experience"]
+MAX_PHOTO_BYTES = 50_000_000
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -132,7 +136,22 @@ def delete_post(slug: str, version: str) -> dict[str, bool]:
     path = post_path(slug)
     check_version(path, version)
     path.unlink()
+    shutil.rmtree(PHOTOS_DIR / slug, ignore_errors=True)
     return {"deleted": True}
+
+
+@app.post("/edit/api/posts/{slug}/photos")
+async def upload_photo(slug: str, name: str, request: Request) -> dict[str, str]:
+    if not post_path(slug).exists():
+        raise HTTPException(404, "That article doesn't exist")
+    if int(request.headers.get("content-length", MAX_PHOTO_BYTES + 1)) > MAX_PHOTO_BYTES:
+        raise HTTPException(413, "That photo is too big (the limit is 50 MB)")
+    data = await request.body()
+    try:
+        photo = await run_in_threadpool(add_photo, data, name, PHOTOS_DIR / slug)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return {"url": f"/static/images/posts/{slug}/{photo.name}"}
 
 
 app.mount("/edit", StaticFiles(directory=Path(__file__).parent / "static", html=True))

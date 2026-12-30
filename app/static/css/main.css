@@ -593,9 +593,71 @@ a.row-link:hover::after,
   opacity: 1;
 }
 
-/* Written articles: headings, code, and links inside sentences */
+/* Written articles */
+.article-aside {
+  position: sticky;
+  top: 2.5rem;
+  align-self: start;
+}
+
+.contents {
+  margin-top: 1rem;
+}
+
+.contents a {
+  display: block;
+  margin-inline: -1rem;
+  padding: 0.35rem 1rem;
+  color: var(--tx-2);
+}
+
+.contents a:hover {
+  background: var(--ui);
+  color: var(--accent);
+}
+
+/* Photos in one paragraph share a row at equal height; --ratio is width / height */
+.photos {
+  display: flex;
+  gap: 1rem;
+}
+
+.photos figure {
+  flex: var(--ratio, 1) 1 0;
+  min-width: 0;
+}
+
+.photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A tall photo on its own shouldn't need scrolling to see */
+.photos figure:only-child {
+  flex: 0 1 auto;
+}
+
+.photos figure:only-child img {
+  width: auto;
+  max-width: 100%;
+  max-height: 80vh;
+}
+
+.photos figcaption {
+  margin-top: 0.5rem;
+  color: var(--tx-2);
+  font-size: var(--text-small);
+}
+
+.entry-body > .photos,
+.entry-body > .photos + * {
+  margin-top: 1.75rem;
+}
+
 .article :is(h1, h2, h3, h4) {
-  margin-top: 2rem;
+  margin-top: 2.5rem;
+  scroll-margin-top: 1.5rem;
   color: var(--tx);
   font-size: 1rem;
 }
@@ -745,5 +807,14 @@ a.row-link:hover::after,
 
   .entry > .link-list {
     margin-top: 0;
+  }
+
+  .article-aside {
+    position: static;
+    margin-bottom: 1rem;
+  }
+
+  .photos {
+    flex-direction: column;
   }
 }

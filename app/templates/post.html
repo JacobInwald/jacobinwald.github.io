@@ -5,7 +5,16 @@
 <h1 class="page-title">{{ post.title }}</h1>
 
 <article class="entry">
-  <p class="muted">{{ post.date }}</p>
+  <div class="article-aside">
+    <p class="muted">{{ post.date }}</p>
+    {% if post.headings | length > 1 %}
+    <nav class="contents" aria-label="Contents">
+      {% for heading in post.headings %}
+      <a href="#{{ heading.id }}">{{ heading.name | safe }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
   <div class="entry-body article">
     {{ post.content_html | safe }}
     {% if post.links | length > 1 %}

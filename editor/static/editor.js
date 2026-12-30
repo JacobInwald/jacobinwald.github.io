@@ -61,7 +61,11 @@ const POST_FIELDS = [
   { key: 'meta.title', label: 'Title' },
   { key: 'meta.date', label: 'Date', kind: 'date' },
   { key: 'meta.summary', label: 'Summary', kind: 'long', hint: 'Shown on the Writing page' },
-  { key: 'body', label: 'Article', kind: 'markdown' },
+  {
+    key: 'body', label: 'Article', kind: 'markdown',
+    hint: 'Drag in or paste photos. Text inside the [ ] becomes the caption; '
+      + 'photos on neighbouring lines sit side by side.',
+  },
   {
     key: 'meta.links', label: 'Links', kind: 'list', noun: 'link',
     blank: { name: '', url: '', description: '' }, fields: LINK_FIELDS,
@@ -101,8 +105,8 @@ function setValue(target, key, value) {
 async function request(method, url, body) {
   const response = await fetch(url, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body && JSON.stringify(body),
+    headers: body && !(body instanceof Blob) ? { 'Content-Type': 'application/json' } : {},
+    body: body instanceof Blob ? body : body && JSON.stringify(body),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -319,7 +323,56 @@ function renderToolbar(textarea) {
     ['List', prefixLines('- ')],
     ['Quote', prefixLines('> ')],
     ['Code', wrap('`', '`', 'code')],
+    ['Photo', () => fileInput.click()],
   ];
+
+  const addPhotos = async (files) => {
+    const photos = [...files].filter(file => file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name));
+    if (photos.length === 0) return;
+    const doc = current;
+    const lines = [];
+    let failure = null;
+    setStatus(photos.length > 1 ? 'Adding photos…' : 'Adding photo…');
+    for (const photo of photos) {
+      try {
+        const url = `${doc.url}/photos?name=${encodeURIComponent(photo.name)}`;
+        lines.push(`![](${(await request('POST', url, photo)).url})`);
+      } catch (error) {
+        failure = `${photo.name} wasn't added: ${error.message}`;
+      }
+    }
+    if (lines.length > 0 && textarea.isConnected) {
+      // In their own paragraph, with the cursor ready for the first caption
+      const before = textarea.value.slice(0, textarea.selectionStart);
+      const after = textarea.value.slice(textarea.selectionEnd);
+      const gapBefore = before.trim() ? '\n'.repeat(2 - Math.min(2, before.match(/\n*$/)[0].length)) : '';
+      const gapAfter = '\n'.repeat(2 - Math.min(2, after.match(/^\n*/)[0].length));
+      const start = textarea.selectionStart + gapBefore.length;
+      replaceSelection(gapBefore + lines.join('\n') + gapAfter);
+      textarea.setSelectionRange(start + 2, start + 2);
+    }
+    if (failure) setStatus(failure, true);
+  };
+  const fileInput = el('input', {
+    type: 'file', accept: 'image/*,.heic,.heif', multiple: true, hidden: true,
+  });
+  fileInput.addEventListener('change', async () => {
+    await addPhotos(fileInput.files);
+    fileInput.value = '';
+  });
+  textarea.addEventListener('paste', (e) => {
+    if (e.clipboardData.files.length === 0) return;
+    e.preventDefault();
+    addPhotos(e.clipboardData.files);
+  });
+  textarea.addEventListener('dragover', (e) => {
+    if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+  });
+  textarea.addEventListener('drop', (e) => {
+    if (e.dataTransfer.files.length === 0) return;
+    e.preventDefault();
+    addPhotos(e.dataTransfer.files);
+  });
   textarea.addEventListener('keydown', (e) => {
     const action = (e.ctrlKey || e.metaKey) && actions.find(([, , key]) => key === e.key);
     if (!action) return;
@@ -327,7 +380,7 @@ function renderToolbar(textarea) {
     action[1]();
   });
 
-  return el('div', { className: 'toolbar' }, ...actions.map(([name, run, key]) => {
+  return el('div', { className: 'toolbar' }, fileInput, ...actions.map(([name, run, key]) => {
     const button = el('button', {
       type: 'button', textContent: name, title: key ? `Ctrl+${key.toUpperCase()}` : '',
     });
@@ -408,7 +461,7 @@ async function createPost() {
 }
 
 async function deletePost(doc) {
-  if (!window.confirm(`Delete “${doc.content.meta.title}”? This removes the file.`)) return;
+  if (!window.confirm(`Delete “${doc.content.meta.title}”? This removes the file and its photos.`)) return;
   await save(doc);
   try {
     await request('DELETE', `${doc.url}?version=${doc.version}`);

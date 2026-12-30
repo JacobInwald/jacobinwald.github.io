@@ -5,9 +5,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import markdown
 import yaml
 
+from app.articles import render_article
 from app.config import (
     DATA_DIR,
     POSTS_DIR,
@@ -54,10 +54,7 @@ def parse_post_file(post_path: Path) -> dict[str, Any] | None:
     slug = post_path.stem
     metadata, raw_markdown = split_frontmatter(post_path.read_text(encoding="utf-8"))
 
-    html_content = markdown.markdown(
-        raw_markdown,
-        extensions=["fenced_code", "tables", "toc", "codehilite", "nl2br"],
-    )
+    html_content, headings = render_article(raw_markdown)
 
     date_val = metadata.get("date", "")
     date_str = date_val.strftime("%Y-%m-%d") if isinstance(date_val, datetime) else str(date_val)
@@ -71,6 +68,7 @@ def parse_post_file(post_path: Path) -> dict[str, Any] | None:
         "links": metadata.get("links") or [],
         "read_time": metadata.get("read_time", "3 min read"),
         "content_html": html_content,
+        "headings": headings,
         "raw_markdown": raw_markdown,
     }
 

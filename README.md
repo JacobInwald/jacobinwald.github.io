@@ -37,6 +37,7 @@ jacobinwald.github.io/
 │   ├── main.py             # FastAPI app, API routes, template rendering
 │   ├── navigation.py       # Top-level pages shown in the tabs, explorer & dashboard
 │   ├── hardcover.py        # Hardcover reading stats client, cache & offline snapshot
+│   ├── articles.py         # Markdown rendering, including photos with captions
 │   ├── utils.py            # JSON data loaders, Markdown parser, RSS & Sitemap
 │   ├── data/
 │   │   ├── profile.json    # Personal bio, skills matrix, social links, stats

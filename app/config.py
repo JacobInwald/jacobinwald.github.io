@@ -6,6 +6,7 @@ APP_DIR = BASE_DIR / "app"
 DATA_DIR = APP_DIR / "data"
 POSTS_DIR = DATA_DIR / "posts"
 STATIC_DIR = APP_DIR / "static"
+PHOTOS_DIR = STATIC_DIR / "images" / "posts"  # one folder per article
 TEMPLATES_DIR = APP_DIR / "templates"
 DIST_DIR = BASE_DIR / "dist"
 
