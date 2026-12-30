@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="page-title">Experience</h1>
+
+{% for item in experience %}
+<article class="entry">
+  <div>
+    <h2 class="entry-title">{{ item.role }}</h2>
+    <p>{{ item.company }}</p>
+    <p class="muted">{{ item.period }}</p>
+  </div>
+  <div class="entry-body">
+    <p class="prose">{{ item.description }}</p>
+    <ul>
+      {% for hl in item.highlights %}
+      <li>{{ hl }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</article>
+{% endfor %}
+
+<h2 class="page-title section">Skills</h2>
+
+{% for cat in profile.skill_categories %}
+<div class="entry">
+  <h3 class="entry-title">{{ cat.name }}</h3>
+  <p>{{ cat.skills | join(", ") }}</p>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_ui.html" import article_row %}
+
+{% block content %}
+<h1 class="page-title">Writing</h1>
+
+{% for post in posts %}
+<article class="entry">
+  <div>
+    <h2 class="entry-title">{{ post.title }}</h2>
+    <p class="muted">{{ post.date }}</p>
+  </div>
+  <div class="entry-body">
+    <p class="prose">{{ post.summary }}</p>
+    {{ article_row(post) }}
+  </div>
+</article>
+{% endfor %}
+{% endblock %}

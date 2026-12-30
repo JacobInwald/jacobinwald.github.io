@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_ui.html" import link_row %}
+
+{% block content %}
+<h1 class="page-title">E484: Can't open file</h1>
+
+<div class="entry">
+  <h2 class="entry-title">404</h2>
+  <div class="entry-body">
+    <p>The requested buffer or filepath does not exist in this workspace.</p>
+    {{ link_row("/", "Back to the start", "fa-solid fa-house") }}
+  </div>
+</div>
+{% endblock %}

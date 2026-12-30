@@ -1,0 +1,58 @@
+{
+  "name": "Jacob Inwald",
+  "title": "Software Engineer at Darktrace",
+  "headline": "Software Engineer at Darktrace | First-Class CS Graduate from University of Edinburgh",
+  "location": "Cambridge, UK",
+  "bio": "Hiya! I'm a Software Engineer at Darktrace with a First-Class Honours degree in Computer Science from the University of Edinburgh. I have a love for all things coding, but I tend to spend my free time climbing and outdoors. I've had experience in high-throughput back-end services, heinous database migrations, untangling code debt, GPU-accelerated security tools, and deep learning. \n\nThis website is technically a demo of what I can do for jobs, but I'm not planning on limiting it to just this. I like the concept of having a page dedicated entirely to myself (what a narcissist) so will update related to that. Hope you have a fun time reading it, and let me know if you find any bugs/have any improvements you'd like to suggest. ",
+  "status": "Software Engineer @ Darktrace",
+  "social": {
+    "github": "https://github.com/JacobInwald",
+    "linkedin": "https://www.linkedin.com/in/jacob-inwald-6b7889268",
+    "email": "inwald.jacob@gmail.com"
+  },
+  "skill_categories": [
+    {
+      "name": "Languages & Core",
+      "skills": [
+        "Python",
+        "Rust",
+        "SQL",
+        "C",
+        "Objective-C / Metal",
+        "Haskell",
+        "JavaScript"
+      ]
+    },
+    {
+      "name": "Databases & Systems",
+      "skills": [
+        "PostgreSQL",
+        "Docker",
+        "Linux",
+        "AsyncIO",
+        "API Design",
+        "Neovim"
+      ]
+    },
+    {
+      "name": "Security & Intelligence",
+      "skills": [
+        "Cyber Security",
+        "Compiler Hardening",
+        "OSINT Data Pipelines",
+        "LLM Risk Reports",
+        "Cryptography"
+      ]
+    },
+    {
+      "name": "Machine Learning & HPC",
+      "skills": [
+        "Multi-GPU Training",
+        "Slurm",
+        "Vision Transformers (ViT/Swin)",
+        "EfficientNet",
+        "Deep Learning"
+      ]
+    }
+  ]
+}

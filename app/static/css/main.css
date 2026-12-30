@@ -1,0 +1,820 @@
+/* Neovim-style web IDE theme */
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../fonts/jetbrains-mono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  /* Flexoki by Steph Ango (MIT): https://stephango.com/flexoki
+     Names and values are the palette's own; the first of each pair is light mode. */
+  color-scheme: light dark;
+  --bg: light-dark(#FFFCF0, #100F0F);    /* paper / black: page */
+  --bg-2: light-dark(#F2F0E5, #1C1B1A);  /* 50 / 950: explorer, bars, inputs */
+  --ui: light-dark(#E6E4D9, #282726);    /* 100 / 900: hover */
+  --ui-2: light-dark(#DAD8CE, #343331);  /* 150 / 850: borders, selection */
+  --tx-3: light-dark(#B7B5AC, #575653);  /* 300 / 700: line numbers */
+  --tx-2: light-dark(#6F6E69, #878580);  /* 600 / 500: secondary text */
+  --tx: light-dark(#100F0F, #CECDC3);    /* black / 200: text */
+
+  /* 600 / 400 */
+  --red: light-dark(#AF3029, #D14D41);
+  --orange: light-dark(#BC5215, #DA702C);
+  --yellow: light-dark(#AD8301, #D0A215);
+  --green: light-dark(#66800B, #879A39);
+  --blue: light-dark(#205EA6, #4385BE);
+  --purple: light-dark(#5E409D, #8B7EC8);
+
+  /* Marks titles, the current item and whatever is hovered; nothing else */
+  --accent: var(--orange);
+
+  /* Three text sizes: small (interface and notes), 1rem (content), title */
+  --text-small: 0.85rem;
+  --text-title: 1.6rem;
+
+  /* Links, inputs and buttons all share one height and inset */
+  --control-padding: 0.65rem 1rem;
+  --row-gap: 2.5rem;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-2);
+  color: var(--tx);
+  font-family: var(--font-mono);
+  font-size: clamp(15px, 0.35vw + 10.5px, 20px); /* larger screens get larger text */
+  line-height: 1.7;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+button, input, textarea {
+  font: inherit;
+  border-radius: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg-2);
+}
+
+/* Workspace: tabline, split panes, statusline */
+.nvim-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.nvim-tabline {
+  display: flex;
+  height: 42px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--ui-2);
+  user-select: none;
+}
+
+.sidebar-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+  padding: 0 1.1rem;
+  background: none;
+  border: none;
+  border-right: 1px solid var(--ui-2);
+  color: var(--tx-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.sidebar-toggle-btn.is-open {
+  color: var(--accent);
+}
+
+.sidebar-toggle-btn:hover {
+  background: var(--ui);
+  color: var(--tx);
+}
+
+.tab-list-wrapper {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  padding: 0 0.7rem 0 1rem;
+  border-right: 1px solid var(--ui-2);
+  color: var(--tx-2);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.tab-item:hover {
+  background: var(--ui);
+  color: var(--tx);
+}
+
+.tab-item.active {
+  background: var(--bg);
+  box-shadow: inset 0 2px var(--accent);
+  color: var(--tx);
+}
+
+.tab-num {
+  color: var(--tx-3);
+}
+
+.tab-item.active .tab-num {
+  color: var(--accent);
+}
+
+.tab-label-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--tx-3);
+  cursor: pointer;
+}
+
+.tab-close:hover {
+  background: var(--red);
+  color: var(--bg-2);
+}
+
+.nvim-main-split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.nvim-explorer,
+.nvim-editor-pane {
+  border: 1px solid transparent;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-2) transparent;
+}
+
+.nvim-explorer {
+  width: 18rem;
+  flex-shrink: 0;
+  background: var(--bg-2);
+  border-right-color: var(--ui-2);
+  user-select: none;
+}
+
+.nvim-explorer.collapsed,
+html.explorer-is-collapsed .nvim-explorer {
+  display: none;
+}
+
+.nvim-editor-pane {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  background: var(--bg);
+}
+
+/* Focused split: outline every edge, unless the editor is the only pane */
+.nvim-explorer.focus-active,
+.nvim-explorer:not(.collapsed) ~ .nvim-editor-pane.focus-active {
+  border-color: var(--accent);
+}
+
+html.explorer-is-collapsed .nvim-editor-pane.focus-active {
+  border-color: transparent !important;
+}
+
+/* Explorer */
+.explorer-header {
+  position: sticky;
+  top: 0;
+  padding: 0.75rem 1rem;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--ui-2);
+}
+
+.explorer-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+  color: var(--tx);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.help-toggle {
+  background: none;
+  border: none;
+  color: var(--tx-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.help-toggle:hover {
+  color: var(--accent);
+}
+
+.explorer-search-input {
+  width: 100%;
+  padding: 0.4rem 0.65rem;
+  background: var(--bg);
+  border: 1px solid var(--ui-2);
+  color: var(--tx);
+  font-size: var(--text-small);
+}
+
+.tree-list {
+  padding: 0.5rem 0;
+  font-size: var(--text-small);
+}
+
+.tree-section-header {
+  padding: 0.75rem 1rem 0.35rem;
+  color: var(--tx-2);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.tree-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 1rem;
+  color: var(--tx-2);
+  overflow-wrap: anywhere;
+}
+
+.tree-item i {
+  width: 1.2em;
+  text-align: center;
+}
+
+.tree-item:hover {
+  background: var(--ui);
+  color: var(--tx);
+}
+
+.tree-item.selected {
+  background: var(--ui-2);
+  color: var(--tx);
+}
+
+.tree-item.tree-keyboard-focused {
+  box-shadow: inset 2px 0 var(--accent);
+  color: var(--accent);
+}
+
+/* Editor */
+.line-numbers-gutter {
+  width: 55px;
+  flex-shrink: 0;
+  padding: 2.5rem 0.75rem 0 0;
+  color: var(--tx-3);
+  font-size: var(--text-small);
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+}
+
+.line-numbers-gutter div {
+  height: 1.7rem; /* LINE_HEIGHT_REM in app.js */
+  line-height: 1.7rem;
+}
+
+.line-numbers-gutter div.current {
+  color: var(--accent);
+}
+
+.editor-body {
+  flex: 1;
+  min-width: 0;
+  max-width: 96rem;
+  padding: 2.5rem 3.5rem 4rem 1.75rem;
+}
+
+/* Powerline Lualine Status Bar */
+.lualine-bar {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  flex-shrink: 0;
+  background: var(--bg-2);
+  font-size: var(--text-small);
+  font-family: var(--font-mono);
+  user-select: none;
+  border-top: 1px solid var(--ui-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.lualine-section-left {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.lualine-mode-block {
+  background: var(--tx-2);
+  color: var(--bg);
+  font-weight: 700;
+  padding: 0 1.25rem 0 0.85rem;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  z-index: 3;
+}
+
+.lualine-branch-block {
+  background: var(--ui-2);
+  color: var(--tx);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.5rem 0 1.25rem;
+  margin-left: -8px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+  z-index: 2;
+}
+
+.lualine-file-block {
+  background: var(--bg-2);
+  color: var(--tx-2);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  z-index: 1;
+}
+
+.lualine-section-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.lualine-stat-block {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.85rem;
+  font-size: var(--text-small);
+}
+
+.lualine-pos-block {
+  background: var(--ui-2);
+  color: var(--tx);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 1.25rem 0 1.5rem;
+  margin-right: -8px;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  z-index: 2;
+}
+
+.lualine-time-block {
+  background: var(--tx-2);
+  color: var(--bg);
+  font-weight: 700;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.85rem 0 1.25rem;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  z-index: 3;
+}
+
+/* ---------------------------------------------------------------
+   Content: a page title, then rows with a name on the left and the
+   content on the right. Building blocks are in templates/_ui.html.
+   --------------------------------------------------------------- */
+.page-title {
+  margin-bottom: var(--row-gap);
+  color: var(--accent);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.7rem;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.5rem 3rem;
+}
+
+.entry + .entry {
+  margin-top: var(--row-gap);
+}
+
+.entry + .page-title {
+  margin-top: calc(2 * var(--row-gap));
+}
+
+.entry-title {
+  color: var(--tx);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.entry-body > * + * {
+  margin-top: 1rem;
+}
+
+.entry-body ul {
+  padding-left: 1.25rem;
+  list-style: '- ';
+}
+
+.entry-body ol {
+  padding-left: 1.75rem;
+}
+
+.entry-body li + li {
+  margin-top: 0.35rem;
+}
+
+.muted {
+  color: var(--tx-2);
+}
+
+/* Plain text from the data files: keep the line breaks as typed */
+.prose {
+  white-space: pre-line;
+}
+
+/* A row: icon, label, then an arrow or a note at the far end. Links fill the
+   whole row, and their highlight extends past the text on both sides. */
+.row-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
+  padding: var(--control-padding);
+  background: none;
+  border: none;
+  color: var(--tx);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.row-link i {
+  flex-shrink: 0;
+  width: 1.25em;
+  text-align: center;
+}
+
+/* File icons bring their own colour */
+.row-link i:not([class*='text-']),
+.row-link .trailing {
+  color: var(--tx-2);
+}
+
+.row-link .trailing {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+a.row-link:not([data-key])::after {
+  content: '→';
+  margin-left: auto;
+  color: var(--tx-3);
+}
+
+a.row-link:hover,
+button.row-link:hover {
+  background: var(--ui);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+a.row-link:hover::after,
+.row-link:is(a, button):hover .trailing {
+  color: var(--accent);
+}
+
+/* Its own padding already spaces a row from the text above it */
+.entry-body > .row-link {
+  margin-top: 0.35rem;
+}
+
+.entry-body > .row-link + .row-link {
+  margin-top: 0;
+}
+
+/* Lines up the first label with the name beside it */
+.link-list {
+  margin: -0.65rem 0;
+  list-style: none;
+}
+
+/* Buttons do something; anything that goes somewhere is a row */
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: var(--control-padding);
+  background: none;
+  border: 1px solid var(--tx-3);
+  color: var(--tx);
+  cursor: pointer;
+}
+
+.action-btn:hover {
+  background: var(--ui);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.form-field {
+  margin-bottom: 1rem;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--tx);
+}
+
+.text-input {
+  width: 100%;
+  padding: var(--control-padding);
+  background: var(--bg-2);
+  border: 1px solid var(--ui-2);
+  color: var(--tx);
+}
+
+::placeholder {
+  color: var(--tx-2);
+  opacity: 1;
+}
+
+/* Written articles */
+.article-aside {
+  position: sticky;
+  top: 2.5rem;
+  align-self: start;
+}
+
+.contents {
+  margin-top: 1rem;
+}
+
+.contents a {
+  display: block;
+  margin-inline: -1rem;
+  padding: 0.35rem 1rem;
+  color: var(--tx-2);
+}
+
+.contents a:hover {
+  background: var(--ui);
+  color: var(--accent);
+}
+
+/* Photos in one paragraph share a row at equal height; --ratio is width / height */
+.photos {
+  display: flex;
+  gap: 1rem;
+}
+
+.photos figure {
+  flex: var(--ratio, 1) 1 0;
+  min-width: 0;
+}
+
+.photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A tall photo on its own shouldn't need scrolling to see */
+.photos figure:only-child {
+  flex: 0 1 auto;
+}
+
+.photos figure:only-child img {
+  width: auto;
+  max-width: 100%;
+  max-height: 80vh;
+}
+
+.photos figcaption {
+  margin-top: 0.5rem;
+  color: var(--tx-2);
+  font-size: var(--text-small);
+}
+
+.entry-body > .photos,
+.entry-body > .photos + * {
+  margin-top: 1.75rem;
+}
+
+.article :is(h1, h2, h3, h4) {
+  margin-top: 2.5rem;
+  scroll-margin-top: 1.5rem;
+  color: var(--tx);
+  font-size: 1rem;
+}
+
+.article > :first-child {
+  margin-top: 0;
+}
+
+.article a {
+  text-decoration: underline;
+  text-decoration-color: var(--tx-3);
+  text-underline-offset: 0.25em;
+}
+
+.article a:hover {
+  text-decoration-color: currentColor;
+}
+
+.article blockquote {
+  padding-left: 1rem;
+  border-left: 1px solid var(--tx-3);
+  color: var(--tx-2);
+}
+
+.article pre {
+  padding: 1rem;
+  overflow-x: auto;
+  background: var(--bg-2);
+  border: 1px solid var(--ui-2);
+}
+
+/* Keybindings dialog: a focused pane, like the others */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.vim-modal-box {
+  width: 100%;
+  max-width: 44rem;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 2rem;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.modal-header .page-title {
+  margin: 0;
+}
+
+.key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.key-cap {
+  padding: 0.1rem 0.5rem;
+  background: var(--ui);
+  color: var(--tx);
+  font-size: var(--text-small);
+}
+
+/* JACOB landing page */
+.nvim-editor-pane:has(.dashboard) {
+  align-items: stretch;
+}
+
+.nvim-editor-pane:has(.dashboard) .line-numbers-gutter {
+  display: none;
+}
+
+.nvim-editor-pane:has(.dashboard) .editor-body {
+  display: grid;
+  max-width: none;
+  padding: 2rem;
+}
+
+.nvim-editor-pane:has(.dashboard) .editor-content-wrapper {
+  display: grid;
+}
+
+.dashboard {
+  width: min(100%, 36rem);
+  margin: auto;
+}
+
+/* A mask, so the logo takes the theme's accent colour */
+.dashboard-logo {
+  aspect-ratio: 446.5 / 120;
+  margin-bottom: 3.5rem;
+  background: var(--accent);
+  mask: url('../images/jacob_header.svg') center / contain no-repeat;
+}
+
+/* Colour utilities: after the components so they win */
+.text-yellow { color: var(--yellow); }
+.text-orange { color: var(--orange); }
+.text-green { color: var(--green); }
+.text-blue { color: var(--blue); }
+.text-purple { color: var(--purple); }
+
+@media (max-width: 850px) {
+  /* The explorer opens over the editor instead of beside it */
+  .nvim-explorer {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 10;
+    max-width: 85vw;
+  }
+
+  /* Finger-sized */
+  .tree-item {
+    padding: 0.7rem 1rem;
+  }
+
+  .toggle-label,
+  .line-numbers-gutter,
+  .lualine-branch-block,
+  .lualine-stat-block {
+    display: none;
+  }
+
+  .editor-body {
+    padding: 1.75rem 1.25rem 3rem;
+  }
+
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entry > .link-list {
+    margin-top: 0;
+  }
+
+  .article-aside {
+    position: static;
+    margin-bottom: 1rem;
+  }
+
+  .photos {
+    flex-direction: column;
+  }
+}

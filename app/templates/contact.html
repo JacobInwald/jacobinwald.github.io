@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_ui.html" import social_rows %}
+
+{% block content %}
+<h1 class="page-title">Contact</h1>
+
+<div class="entry">
+  <h2 class="entry-title">Message</h2>
+  <div class="entry-body">
+    <p>Feel free to reach out for engineering opportunities, security research collaborations, or general inquiries.</p>
+    <form id="contact-form">
+      <div class="form-field">
+        <label for="name">Name</label>
+        <input type="text" id="name" class="text-input" placeholder="Your Name" required>
+      </div>
+    
+      <div class="form-field">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" class="text-input" placeholder="you@example.com" required>
+      </div>
+    
+      <div class="form-field">
+        <label for="subject">Subject</label>
+        <input type="text" id="subject" class="text-input" placeholder="Inquiry / Hello" required>
+      </div>
+    
+      <div class="form-field">
+        <label for="message">Message</label>
+        <textarea id="message" rows="5" class="text-input" placeholder="Write your message here..." required></textarea>
+      </div>
+    
+      <div id="form-feedback" hidden></div>
+    
+      <button type="submit" class="action-btn">
+        Send message
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Elsewhere</h2>
+  <div class="link-list">
+    {{ social_rows(profile.social) }}
+  </div>
+</div>
+{% endblock %}

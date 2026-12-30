@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_ui.html" import site_row %}
+
+{% block content %}
+<h1 class="page-title">Projects</h1>
+
+{% for project in projects %}
+<article class="entry">
+  <h2 class="entry-title">{{ project.title }}</h2>
+  <div class="entry-body">
+    <p class="prose">{{ project.description }}</p>
+    {% for url in [project.github_url, project.demo_url] if url %}
+    {{ site_row(url) }}
+    {% endfor %}
+  </div>
+</article>
+{% endfor %}
+{% endblock %}

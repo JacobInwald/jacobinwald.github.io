@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard">
+  <h1 class="dashboard-logo" role="img" aria-label="Jacob"></h1>
+  <nav>
+    {% for page in nav_pages %}
+    <a href="{{ page.path }}" class="row-link" data-key="{{ page.shortcut }}"><i class="{{ page.icon }} {{ page.color }}"></i> <span>{{ page.label }}</span> <span class="trailing">{{ page.shortcut }}</span></a>
+    {% endfor %}
+    <button class="row-link" id="dashboard-help-btn"><i class="fa-solid fa-keyboard"></i> <span>Keybindings</span> <span class="trailing">?</span></button>
+  </nav>
+</div>
+{% endblock %}

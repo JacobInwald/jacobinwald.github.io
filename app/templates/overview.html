@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_ui.html" import link_row, article_row, social_rows %}
+
+{% block content %}
+<h1 class="page-title">{{ profile.name }}</h1>
+
+<div class="entry">
+  <div>
+    <h2 class="entry-title">{{ profile.status }}</h2>
+    <p class="muted">{{ profile.location }}</p>
+  </div>
+  <p class="prose">{{ profile.bio }}</p>
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Projects</h2>
+  <div class="link-list">
+    {% for project in projects %}
+    {{ link_row(project.github_url or project.demo_url or "/projects/", project.title, "fa-brands fa-github" if project.github_url else "fa-solid fa-globe") }}
+    {% endfor %}
+    {{ link_row("/projects/", "All projects", "fa-solid fa-list") }}
+  </div>
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Writing</h2>
+  <div class="link-list">
+    {% for post in posts %}
+    {{ article_row(post, post.title) }}
+    {% endfor %}
+    {{ link_row("/blog/", "All writing", "fa-solid fa-list") }}
+  </div>
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Elsewhere</h2>
+  <div class="link-list">
+    {{ social_rows(profile.social) }}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_ui.html" import site_row %}
+
+{% block content %}
+<h1 class="page-title">{{ post.title }}</h1>
+
+<article class="entry">
+  <div class="article-aside">
+    <p class="muted">{{ post.date }}</p>
+    {% if post.headings | length > 1 %}
+    <nav class="contents" aria-label="Contents">
+      {% for heading in post.headings %}
+      <a href="#{{ heading.id }}">{{ heading.name | safe }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  <div class="entry-body article">
+    {{ post.content_html | safe }}
+    {% if post.links | length > 1 %}
+    <button type="button" class="action-btn" id="random-link"><i class="fa-solid fa-shuffle"></i> Pick a random website</button>
+    {% endif %}
+  </div>
+</article>
+
+{% for link in post.links %}
+<div class="entry">
+  <h2 class="entry-title">{{ link.name }}</h2>
+  <div class="entry-body">
+    {% if link.description %}
+    <p class="prose">{{ link.description }}</p>
+    {% endif %}
+    {% if link.url %}
+    {{ site_row(link.url, "data-site-link") }}
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+
+{% if hardcover_stats %}
+{% macro book_rows(books) %}
+<ul class="link-list">
+  {% for book in books %}
+  <li class="row-link">
+    <i class="fa-solid fa-book"></i> <span>{{ book.title }}</span>
+    <span class="trailing">
+      {%- if book.pages %}{{ book.pages }} pages{% endif %}
+      {%- if book.rating and book.rating != "N/A" %}{{ ", " if book.pages }}rated {{ book.rating }}{% endif -%}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+<div class="entry">
+  <div>
+    <h2 class="entry-title">So far</h2>
+    <p class="muted">{{ "Live from Hardcover" if hardcover_stats.is_live else "Saved snapshot" }}</p>
+  </div>
+  <p>{{ hardcover_stats.books_read_count }} books, {{ "{:,}".format(hardcover_stats.pages_read_count) }} pages, rated {{ hardcover_stats.avg_rating }} out of 5 on average.</p>
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Currently reading</h2>
+  {{ book_rows(hardcover_stats.currently_reading) }}
+</div>
+
+<div class="entry">
+  <h2 class="entry-title">Recently read</h2>
+  {{ book_rows(hardcover_stats.recent_reads) }}
+</div>
+{% endif %}
+{% endblock %}

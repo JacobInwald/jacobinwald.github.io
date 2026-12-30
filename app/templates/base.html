@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <meta name="author" content="{{ profile.name }}">
+
+  <link rel="preload" href="/static/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+
+  <link rel="stylesheet" href="/static/css/main.css?v=50">
+
+  <!-- Prevent Explorer Flicker on Page Navigation -->
+  <script>
+    (function() {
+      if (localStorage.getItem('explorer-collapsed') === 'true' || matchMedia('(max-width: 850px)').matches) {
+        document.documentElement.classList.add('explorer-is-collapsed');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div class="nvim-workspace">
+    <!-- Top Tabline -->
+    <div class="nvim-tabline">
+      <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" title="Toggle Explorer (<Space> e)" aria-label="Toggle Explorer">
+        <i class="fa-solid fa-bars"></i> <span class="toggle-label">Explorer</span>
+      </button>
+
+      <div class="tab-list-wrapper" id="tab-list-wrapper">
+        {% for page in nav_pages %}
+        <a href="{{ page.path }}" class="tab-item {% if active_page == page.name %}active{% endif %}" data-path="{{ page.path }}" {% if active_page != page.name %}style="display: none;"{% endif %}>
+          <span class="tab-num">{{ loop.index }}</span>
+          <div class="tab-label-group">
+            <i class="{{ page.icon }} {{ page.color }}"></i>
+            <span>{{ page.filename }}</span>
+            <i class="fa-solid fa-xmark tab-close" data-path="{{ page.path }}"></i>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Main Split Window: Floating Gap + Rounded Buffer Splits -->
+    <div class="nvim-main-split">
+      <!-- Left Sidebar Explorer (Rounded Corners, All-Edge Highlight on Focus) -->
+      <aside class="nvim-explorer" id="nvim-explorer">
+        <div class="explorer-header">
+          <div class="explorer-title">
+            <a href="/">~/jacobinwald</a>
+            <button id="help-toggle" class="help-toggle">
+              [?] keys
+            </button>
+          </div>
+          <input type="text" id="explorer-search" class="explorer-search-input" placeholder="/ find a page" autocomplete="off">
+        </div>
+
+        <div class="tree-list" id="explorer-tree">
+          <div class="tree-section-header">Pages</div>
+          {% for page in nav_pages %}
+          <a href="{{ page.path }}" class="tree-item {% if active_page == page.name and not post %}selected{% endif %}" data-name="{{ page.search_terms }}" data-path="{{ page.path }}">
+            <i class="{{ page.icon }} {{ page.color }}"></i> {{ page.filename }}
+          </a>
+          {% endfor %}
+
+          <div class="tree-section-header">Articles</div>
+          {% for article in articles %}
+          <a href="/blog/{{ article.slug }}/" class="tree-item {% if post and post.slug == article.slug %}selected{% endif %}" data-name="{{ (article.slug ~ ' ' ~ article.title ~ ' ' ~ article.summary) | lower }}">
+            <i class="fa-brands fa-markdown text-purple"></i> {{ article.slug }}.md
+          </a>
+          {% endfor %}
+        </div>
+      </aside>
+
+      <!-- Right Editor Pane (Rounded Corners, All-Edge Highlight on Focus) -->
+      <div class="nvim-editor-pane focus-active" id="nvim-editor-pane">
+        <div class="line-numbers-gutter" id="line-numbers-gutter">
+          <!-- Dynamically generated all the way down by JS -->
+        </div>
+        <div class="editor-body">
+          <div class="editor-content-wrapper" id="editor-content-wrapper">
+            {% block content %}{% endblock %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Powerline Lualine Status Bar -->
+    <footer class="lualine-bar">
+      <div class="lualine-section-left">
+        <div class="lualine-mode-block" id="lualine-mode">NORMAL</div>
+        <div class="lualine-branch-block">
+          <i class="fa-solid fa-code-branch"></i> jacob/main/nvim
+        </div>
+        <div class="lualine-file-block" id="lualine-buffer-info">
+          <i class="fa-solid fa-bars-staggered"></i> {% if active_page == "dashboard" %}[dashboard]{% elif post %}{{ post.slug }}.md{% else %}{% for page in nav_pages if page.name == active_page %}{{ page.filename }}{% endfor %}{% endif %}
+        </div>
+      </div>
+
+      <div class="lualine-section-right">
+        <div class="lualine-stat-block"><i class="fa-solid fa-box"></i> 31</div>
+        <div class="lualine-pos-block" id="lualine-pos">Top 1:1</div>
+        <div class="lualine-time-block" id="lualine-time">
+          <i class="fa-regular fa-clock"></i> --:--
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Vim Shortcuts Modal -->
+  <div class="modal-overlay" id="vim-help-modal">
+    <div class="vim-modal-box">
+      <div class="modal-header">
+        <h2 class="page-title">Keybindings</h2>
+        <button class="action-btn" id="close-help-btn">Esc</button>
+      </div>
+
+      <div class="key-row">
+        <span>Close Current Buffer</span>
+        <div><span class="key-cap">Space</span> <span class="key-cap">b</span> <span class="key-cap">d</span></div>
+      </div>
+      <div class="key-row">
+        <span>Close Other Buffers</span>
+        <div><span class="key-cap">Space</span> <span class="key-cap">b</span> <span class="key-cap">o</span></div>
+      </div>
+      <div class="key-row">
+        <span>Switch Tabs Left / Right</span>
+        <div><span class="key-cap">Shift</span> <span class="key-cap">H</span> / <span class="key-cap">Shift</span> <span class="key-cap">L</span></div>
+      </div>
+      <div class="key-row">
+        <span>Switch Focus Explorer / Editor</span>
+        <div><span class="key-cap">Ctrl</span> <span class="key-cap">H</span> / <span class="key-cap">Ctrl</span> <span class="key-cap">L</span></div>
+      </div>
+      <div class="key-row">
+        <span>Toggle Explorer Sidebar</span>
+        <div><span class="key-cap">Space</span> <span class="key-cap">e</span></div>
+      </div>
+      <div class="key-row">
+        <span>Explorer Mode Nav / Select</span>
+        <div><span class="key-cap">j</span>/<span class="key-cap">k</span> to move, <span class="key-cap">Enter</span> to open</div>
+      </div>
+      <div class="key-row">
+        <span>Editor Mode Scroll</span>
+        <div><span class="key-cap">j</span>/<span class="key-cap">k</span> down/up, <span class="key-cap">gg</span>/<span class="key-cap">G</span> top/bottom</div>
+      </div>
+      <div class="key-row">
+        <span>Focus Explorer Search</span>
+        <div><span class="key-cap">/</span></div>
+      </div>
+      <div class="key-row">
+        <span>Close Modal / Exit Search</span>
+        <div><span class="key-cap">Esc</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js?v=45"></script>
+</body>
+</html>
